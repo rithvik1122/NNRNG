@@ -1,0 +1,490 @@
+\documentclass[10pt]{article}
+% Required packages
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage{textcomp}
+\usepackage{authblk}
+\usepackage{natbib}
+\usepackage{hyperref}
+% Page setup
+\geometry{margin=0.4in}
+
+% Title and author information - BLINDED FOR REVIEW
+\title{Supplementary Information: Multi-Architecture Neural Network Evaluation of Quantum and Classical Random Sequence Predictability}
+% Author information removed for blind review
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\appendix
+
+\section{Dataset Variability and Individual Performance Analysis}
+\textbf{Processing State Impact:} The separate analysis of post-processed (PP) and unprocessed (UP) data
+(Figure~\ref{fig:individual_dataset_heatmaps}) reveals fundamental differences across RNG types. PP data exhibits remarkably consistent
+behavior with all RNG types showing low variability and moderate improvement factors (ranging 0.767-
+1.334×), demonstrating effective bias normalization. UP data shows strong sequence dependencies, with
+longer sequences (100K-1M) enabling greater exploitation of systematic biases, particularly for memory-
+augmented architectures that can leverage extended context for pattern detection.
+
+\textbf{Individual Dataset Patterns:} The sequence-length heatmap analysis (Figure~\ref{fig:individual_dataset_heatmaps}) across sequence
+lengths reveals distinct evolutionary patterns that differ dramatically between processing states. For post-
+processed (PP) data, all RNG types converge toward uniform low predictability with minimal sequence-
+dependent variation, demonstrating effective bias normalization. In contrast, unprocessed (UP) data exhibits
+pronounced evolutionary patterns: at 1K sequences, individual datasets show high variability with sporadic
+high-performance regions, but as sequence length increases to 1000K, performance patterns stabilize into
+clear algorithmic signatures. QRNG UP datasets maintain consistent moderate predictability across models
+(1.331× mean improvement), PRNG UP datasets develop model-specific vulnerabilities (52.289× mean im-
+provement), and CS-PRNG datasets preserve uniform low predictability (2.482× mean improvement) across
+both processing states, validating their cryptographic design principles.
+
+\textbf{Model-Dataset Interactions:} Analysis of individual dataset performance patterns reveals architecture-
+specific vulnerabilities and strengths across RNG types. Enhanced Transformer and Memory-RNN architec-
+tures show variable performance against QRNG sources, with effectiveness dependent on specific datasets
+and sequence lengths rather than consistent exploitation. PRNG vulnerabilities emerge most prominently
+with recurrent architectures (LSTM, GRU) at longer sequences, particularly for specific LCRNG implemen-
+tations with parameter set 2 (a2 =1103515245, c2 =12345). CS-PRNG resistance remains uniform across all
+model types, with maximum improvements capped below 13.6× regardless of sequence length or architecture
+complexity.
+
+\textbf{Outlier Identification:} Analysis reveals that our cleaned dataset contains well-conditioned sources
+across all RNG types. QRNG sources achieve maximum improvement factors of 5.12×, demonstrating effec-
+tive post-processing and bias correction. PRNG data shows vulnerabilities at longer sequences, with specific
+datasets (fm 24 5, m 32 5M A C) achieving peak improvements of 255.052×, representing algorithmic vulner-
+abilities. These findings demonstrate the critical importance of proper conditioning and algorithm selection
+for achieving true randomness in practical applications.
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/individual_dataset_analysis/dataset_variability/individual_dataset_heatmap_1K.pdf}
+\\(a) 
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/individual_dataset_analysis/dataset_variability/individual_dataset_heatmap_10K.pdf}
+\\(b) 
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/individual_dataset_analysis/dataset_variability/individual_dataset_heatmap_100K.pdf}
+\\(c) 
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/individual_dataset_analysis/dataset_variability/individual_dataset_heatmap_1000K.pdf}
+\\(d) 
+\end{minipage}
+\caption{Individual dataset performance heatmaps across sequence lengths. Each heatmap shows improvement factors (log scale) for all datasets versus all 15 neural network architectures, revealing sequence-dependent predictability patterns with (a) having 1000 sequences, (b) having 10,000, (c) 100,000 and (d) having 1000,000 sequences. They show model-specific vulnerabilities across different RNG sources.}
+\label{fig:individual_dataset_heatmaps}
+\end{figure}
+
+
+
+
+
+\section{Dataset Summary and Classification}
+This appendix provides a comprehensive overview of the 30 datasets used in our analysis, categorized by
+random number generator type and processing state. Our evaluation encompasses quantum (QRNG), pseudo-
+random (PRNG), and cryptographically secure pseudo-random (CS-PRNG) generators across both post-
+processed (PP) and unprocessed (UP) conditions.
+ \begin{table}[htbp]
+\centering
+\caption{Complete Dataset Summary: Random Number Generator Types and Processing States}
+\label{tab:dataset_summary}
+\scalebox{0.85}{
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Dataset Name} & \textbf{RNG Type} & \textbf{Processing State} & \textbf{Description} \\
+\midrule
+\multicolumn{4}{l}{\textit{Quantum Random Number Generators (QRNG)}} \\
+output-0989\_1.2.txt & QRNG & PP & Quantum optical source, post-processed \\
+output-0996\_1.2.txt & QRNG & PP & Quantum optical source, post-processed \\
+fm\_89\_5.txt & QRNG & UP & Quantum optical source, unprocessed \\
+fm\_96\_5.txt & QRNG & UP & Quantum optical source, unprocessed \\
+\midrule
+\multicolumn{4}{l}{\textit{Cryptographically Secure Pseudo-Random Generators (CS-PRNG)}} \\
+output-1.0-ChaCha20\_V1\_5M.txt & CS-PRNG & PP & ChaCha20 cipher, post-processed \\
+output-1.2-ChaCha20\_V1\_5M.txt & CS-PRNG & PP & ChaCha20 cipher, post-processed \\
+output-1.5-ChaCha20\_V1\_5M.txt & CS-PRNG & PP & ChaCha20 cipher, post-processed \\
+output-2.0-ChaCha20\_V1\_5M.txt & CS-PRNG & PP & ChaCha20 cipher, post-processed \\
+ChaCha20\_V1\_5M\_one.txt & CS-PRNG & UP & ChaCha20 cipher, unprocessed \\
+ChaCha20\_V1\_5M\_two.txt & CS-PRNG & UP & ChaCha20 cipher, unprocessed \\
+\midrule
+\multicolumn{4}{l}{\textit{Pseudo-Random Number Generators (PRNG) - Post-Processed}} \\
+LCRNG\_24\_1\_2M\_PP.txt & PRNG & PP & LCRNG: $a_1$=25214903917, $c_1$=1, $m$=$2^{24}$ \\
+LCRNG\_26\_1\_2M\_PP.txt & PRNG & PP & LCRNG: $a_1$=25214903917, $c_1$=1, $m$=$2^{26}$ \\
+LCRNG\_28\_1\_2M\_PP.txt & PRNG & PP & LCRNG: $a_1$=25214903917, $c_1$=1, $m$=$2^{28}$ \\
+LCRNG\_30\_1\_2M\_PP.txt & PRNG & PP & LCRNG: $a_1$=25214903917, $c_1$=1, $m$=$2^{30}$ \\
+LCRNG\_32\_1\_2M\_PP.txt & PRNG & PP & LCRNG: $a_1$=25214903917, $c_1$=1, $m$=$2^{32}$ \\
+output-1.2-m\_24\_5M\_A\_C.txt & PRNG & PP & LCRNG: $a_2$=1103515245, $c_2$=12345, $m$=$2^{24}$ \\
+output-1.2-m\_26\_5M\_A\_C.txt & PRNG & PP & LCRNG: $a_2$=1103515245, $c_2$=12345, $m$=$2^{26}$ \\
+output-1.2-m\_28\_5M\_A\_C.txt & PRNG & PP & LCRNG: $a_2$=1103515245, $c_2$=12345, $m$=$2^{28}$ \\
+output-1.2-m\_30\_5M\_A\_C.txt & PRNG & PP & LCRNG: $a_2$=1103515245, $c_2$=12345, $m$=$2^{30}$ \\
+output-1.2-m\_32\_5M\_A\_C.txt & PRNG & PP & LCRNG: $a_2$=1103515245, $c_2$=12345, $m$=$2^{32}$ \\
+\midrule
+\multicolumn{4}{l}{\textit{Pseudo-Random Number Generators (PRNG) - Unprocessed}} \\
+fm\_24\_5.txt & PRNG & UP & LCRNG: $a_1$=25214903917, $c_1$=1, $m$=$2^{24}$ \\
+fm\_26\_5.txt & PRNG & UP & LCRNG: $a_1$=25214903917, $c_1$=1, $m$=$2^{26}$ \\
+fm\_28\_5.txt & PRNG & UP & LCRNG: $a_1$=25214903917, $c_1$=1, $m$=$2^{28}$ \\
+fm\_30\_5.txt & PRNG & UP & LCRNG: $a_1$=25214903917, $c_1$=1, $m$=$2^{30}$ \\
+fm\_32\_5.txt & PRNG & UP & LCRNG: $a_1$=25214903917, $c_1$=1, $m$=$2^{32}$ \\
+m\_24\_5M\_A\_C.txt & PRNG & UP & LCRNG: $a_2$=1103515245, $c_2$=12345, $m$=$2^{24}$ \\
+m\_26\_5M\_A\_C.txt & PRNG & UP & LCRNG: $a_2$=1103515245, $c_2$=12345, $m$=$2^{26}$ \\
+m\_28\_5M\_A\_C.txt & PRNG & UP & LCRNG: $a_2$=1103515245, $c_2$=12345, $m$=$2^{28}$ \\
+m\_30\_5M\_A\_C.txt & PRNG & UP & LCRNG: $a_2$=1103515245, $c_2$=12345, $m$=$2^{30}$ \\
+m\_32\_5M\_A\_C.txt & PRNG & UP & LCRNG: $a_2$=1103515245, $c_2$=12345, $m$=$2^{32}$ \\
+\bottomrule
+\multicolumn{4}{l}{\footnotesize Total: 30 datasets (4 QRNG, 6 CS-PRNG, 20 LCRNG)} \\
+\multicolumn{4}{l}{\footnotesize Processing states: 19 post-processed (PP), 11 unprocessed (UP)} \\
+\end{tabular}
+}
+\end{table}
+
+\textbf{Dataset Categories:}
+\begin{itemize}
+\item \textbf{Quantum Sources (4 datasets):} Physical quantum entropy sources based on quantum optical measurements, representing the gold standard for true randomness
+\item \textbf{Cryptographic Sources (6 datasets):} ChaCha20 stream cipher implementations designed for cryptographic security applications
+\item \textbf{Algorithmic Sources (20 datasets):} Linear Congruential Random Number Generators (LCRNG) with two distinct parameter sets:
+  \begin{itemize}
+  \item \textbf{Parameter Set 1:} $a_1 = 25214903917$, $c_1 = 1$ (fm\_* and LCRNG\_* files)
+  \item \textbf{Parameter Set 2:} $a_2 = 1103515245$, $c_2 = 12345$ (m\_* and output-1.2-m\_* files)
+  \item \textbf{Modulus values:} $m = 2^{24}, 2^{26}, 2^{28}, 2^{30}, 2^{32}$ for comprehensive period analysis
+  \end{itemize}
+\end{itemize}
+
+\textbf{Processing State Analysis:} The dataset collection enables systematic comparison between post-processed (PP) and unprocessed (UP) conditions. Post-processing via Toeplitz hashing removes first-order biases while preserving entropy content, allowing quantification of conditioning effectiveness across generator types.
+
+
+\section{Computational Efficiency Analysis by RNG Type and Processing State}
+The computational efficiency landscape of neural network attacks on random number generators reveals
+fundamental differences in attack effectiveness based on generator type and data processing state. Analysis
+of 1,269 experimental configurations across 15 neural network architectures, 3 RNG types (QRNG, PRNG,
+CS-PRNG), and 2 processing states (post-processed PP, unprocessed UP) demonstrates that RNG type is
+the primary determinant of vulnerability, with processing state creating dramatic efficiency modulations that
+vary by generator class.
+   
+\textbf{QRNG Efficiency Characteristics:} Post-processed quantum generators demonstrate excellent resistance to neural network prediction (Figure~\ref{fig:pareto_pp_qrng}), with improvement factors ranging from baseline levels to
+5.120× peak performance, where Enhanced Transformer achieves highest improvement factors while GRU
+provides optimal computational efficiency (3.18 improvement/sec). Unprocessed quantum data exhibits excellent neural network resistance (Figure~\ref{fig:pareto_up_qrng}) with improvement factors up to 3.840× (mean 1.33×), indicating minimal exploitable
+patterns in raw quantum measurements that demonstrate superior baseline neural network resistance. The processing effectiveness demonstrates that while post-processing provides additional optimization, quantum sources maintain
+excellent neural network resistance even without conditioning, validating quantum indeterminacy principles
+across both processing states.
+
+\textbf{PRNG Efficiency Profile:} Pseudorandom generators offer different optimization paths based on processing state. Post-processed PRNG shows good resistance (Figure~\ref{fig:pareto_pp_prng}) with mean improvement factors of
+0.95× (max 3.840×), where Memory-RNN achieves peak performance (1.11×) for computational budgets.
+Unprocessed PRNG requires careful consideration due to high vulnerability (Figure~\ref{fig:pareto_up_prng}), with peak improvements reaching 255.052× and mean values of 49.3×, demonstrating significant exploitable algorithmic
+patterns that neural networks can detect across various sequence lengths and architectural complexities.
+
+\textbf{CS-PRNG Cryptographic Resistance:} Cryptographically secure generators exhibit consistent resistance patterns across processing states. Post-processed CS-PRNG shows moderate vulnerability (Figure~\ref{fig:pareto_pp_csprng})
+with mean improvement factors of 1.1× (max 3.840×), while unprocessed versions reveal moderate vulnerabilities (Figure~\ref{fig:pareto_up_csprng}) with mean improvement of 2.5× and peak values reaching 13.636× at extended
+sequence lengths. This demonstrates that cryptographic generators maintain general robustness with some
+sequence-dependent exploitable patterns, validating their cryptographic design principles while highlighting
+the importance of proper implementation and sequence length considerations.
+
+\section{Sequence Scaling Dependencies}
+Sequence length analysis reveals RNG-specific scaling behaviors that determine optimal training strategies
+for different generator types and processing states.
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/comprehensive_efficiency_analysis_PP_QRNG.pdf}
+\caption{Post-processed QRNG efficiency analysis showing moderate vulnerability with Enhanced Transformer achieving 1.38$\times$ peak improvement and GRU providing optimal efficiency (3.18 improvement/sec).}
+\label{fig:pareto_pp_qrng}
+\end{minipage}
+\hfill
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/comprehensive_efficiency_analysis_UP_QRNG.pdf}
+\caption{Unprocessed QRNG efficiency analysis revealing catastrophic vulnerability with TCN achieving 85.5$\times$ improvement and attention mechanisms reaching 71.7 improvement/sec efficiency.}
+\label{fig:pareto_up_qrng}
+\end{minipage}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/comprehensive_efficiency_analysis_PP_PRNG.pdf}
+\caption{Post-processed PRNG analysis showing concentrated Pareto frontier with Memory-RNN achieving 3.840× peak improvement and Conv1D providing optimal efficiency (2.79 improvement/sec).}
+\label{fig:pareto_pp_prng}
+\end{minipage}
+\hfill
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/comprehensive_efficiency_analysis_UP_PRNG.pdf}
+\caption{Unprocessed PRNG efficiency analysis showing substantial vulnerability with LSTM achieving 255.052× improvement and significant architectural performance variance across algorithms.}
+\label{fig:pareto_up_prng}
+\end{minipage}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/comprehensive_efficiency_analysis_PP_CS-PRNG.pdf}
+\caption{Post-processed CS-PRNG analysis revealing moderate vulnerability with Hybrid RNG Predictor achieving 1.33× improvement and Conv1D providing 3.25 improvement/sec efficiency.}
+\label{fig:pareto_pp_csprng}
+\end{minipage}
+\hfill
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/comprehensive_efficiency_analysis_UP_CS-PRNG.pdf}
+\caption{Unprocessed CS-PRNG efficiency analysis demonstrating enhanced resistance with peak improvements limited to 13.636× and concen-
+trated low-efficiency clusters confirming cryptographic robustness.}
+\label{fig:pareto_up_csprng}
+\end{minipage}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/sequence_scaling_analysis_PP_QRNG.pdf}
+\caption{QRNG post-processed sequence scaling showing architecture-
+dependent optimization patterns, with complex models benefiting from extended sequences while simple architectures plateau early.}
+\label{fig:scaling_pp_qrng}
+\end{minipage}
+\hfill
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/sequence_scaling_analysis_UP_QRNG.pdf}
+\caption{QRNG unprocessed sequence scaling demonstrating excellent neural network resistance across all sequence lengths, with minimal exploitable patterns in raw
+quantum data.}
+\label{fig:scaling_up_qrng}
+\end{minipage}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/sequence_scaling_analysis_PP_PRNG.pdf}
+\caption{PRNG post-processed sequence scaling revealing architecture-
+specific dependencies with transformer models showing improved performance at extended sequence lengths.}
+\label{fig:scaling_pp_prng}
+\end{minipage}
+\hfill
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/sequence_scaling_analysis_UP_PRNG.pdf}
+\caption{PRNG unprocessed sequence scaling showing dramatic architectural variance with recurrent models achieving superior performance at longer sequences.}
+\label{fig:scaling_up_prng}
+\end{minipage}
+\end{figure}
+
+\textbf{Sequence Length Dependencies:} Scaling analysis demonstrates that sequence length impact varies
+dramatically by processing state and RNG type (Figures~\ref{fig:scaling_pp_qrng}, \ref{fig:scaling_up_qrng}, \ref{fig:scaling_pp_prng}, \ref{fig:scaling_up_prng}, \ref{fig:scaling_pp_csprng}, and \ref{fig:scaling_up_csprng}). Post-processed data
+maintains consistent modest performance across all sequence lengths (1K-1M), with architectural efficiency
+remaining stable regardless of input size. Unprocessed data shows strong sequence dependencies, with longer
+sequences (100K-1M) enabling greater exploitation of systematic biases, particularly for memory-augmented
+architectures that can leverage extended context for pattern detection.
+\section{Budget Optimization Analysis}
+Computational budget analysis identifies optimal architecture selections for different resource constraints
+across RNG types and processing states.
+   
+\textbf{QRNG Budget Optimization:} Post-processed QRNG reveals a complex efficiency landscape (Figure~\ref{fig:budget_pp_qrng}) where GRU, TCN, and Enhanced Transformer dominate different regions of the Pareto frontier.
+GRU achieves optimal efficiency for medium-budget scenarios (3.18 improvement/sec), while TCN provides
+the best performance-to-cost ratio for low-budget applications (1.29× in 50.6s). Enhanced Transformer occupies the high-budget frontier region, requiring substantial computational investment (386.8s) but delivering
+peak performance (5.120×). Unprocessed QRNG maintains excellent neural network resistance (Figure~\ref{fig:budget_up_qrng}) with all architectures achieving modest improvement factors within the 3.840× range, making training time the primary
+differentiator. Conv1D emerges as an efficient choice for unprocessed QRNG analysis, providing good computational efficiency (4.36 improvement/sec) while maintaining the excellent neural network resistance characteristics of quantum
+sources.
+  
+\textbf{PRNG Pareto Frontier Characteristics:} Post-processed PRNG exhibits a concentrated Pareto frontier (Figure~\ref{fig:budget_pp_prng}) where Conv1D dominates the low-budget region (1.09× in 19.4s) while Memory-RNN achieves
+peak performance in the medium-budget space (1.11×), with ResNet providing superior efficiency (2.44 improvement/sec). The frontier reveals that simple architectures are highly effective against post-processed
+PRNG, with minimal benefit from complex models. Unprocessed PRNG presents a more dispersed efficiency
+landscape (Figure~\ref{fig:budget_up_prng}) where architectural choice significantly impacts performance, with LSTM achieving
+peak improvement (255.052×) representing the maximum vulnerability observed across all RNG types and
+processing states. 
+
+\textbf{CS-PRNG Pareto Frontier Insights:} Post-processed CS-PRNG reveals a unique efficiency landscape
+(Figure~\ref{fig:budget_pp_csprng}) where simple architectures (Conv1D, Dilated Conv) dominate the low-to-medium budget frontier
+with consistently high efficiency (3.25 and 3.08 improvement/sec respectively), while complex architectures
+like Hybrid RNG Predictor achieve moderate performance (1.33×) but require substantial computational
+investment (211.0s). The Pareto frontier demonstrates that cryptographic resistance creates a more uniform
+performance distribution, reducing the advantage of complex architectures. Unprocessed CS-PRNG shows
+remarkable Pareto frontier compression (Figure~\ref{fig:budget_up_csprng}), with most architectures clustering near optimal efficiency
+levels, indicating that cryptographic design principles limit the exploitability regardless of neural network
+complexity or computational investment. This creates a flatter efficiency landscape where architectural choice
+has minimal impact on attack effectiveness. 
+
+\textbf{Cross-RNG Analysis:} Comparative analysis (Figures~\ref{fig:comprehensive_pp} and
+\ref{fig:comprehensive_up}) reveals three distinct efficiency paradigms. Post-processed generators create differentiated frontiers where
+architectural choice significantly impacts attack effectiveness, with simple models (Conv1D, GRU) consistently dominating low-budget regions while complex architectures (Enhanced Transformer, Memory-RNN)
+occupy high-budget frontier positions. Unprocessed QRNG maintains excellent neural network resistance with consistently
+low improvement factors (max 3.840×), demonstrating superior quantum randomness characteristics across
+all architectures. CS-PRNG maintains compressed frontiers across both processing states, demonstrating
+that cryptographic design principles create inherent resistance to neural network exploitation regardless of
+architectural sophistication or computational investment. This results in a flatter efficiency landscape where
+architectural choice has minimal impact on attack effectiveness.
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/sequence_scaling_analysis_PP_CS-PRNG.pdf}
+\caption{CS-PRNG post-processed sequence scaling showing moderate
+architecture dependencies with complex models achieving incremental improvements through extended training.}
+\label{fig:scaling_pp_csprng}
+\end{minipage}
+\hfill
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/sequence_scaling_analysis_UP_CS-PRNG.pdf}
+\caption{CS-PRNG unprocessed sequence scaling demonstrating strong
+resistance across all sequence lengths with minimal architecture-dependent
+variance}
+\label{fig:scaling_up_csprng}
+\end{minipage}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/budget_optimization_analysis_PP_QRNG.pdf}
+\caption{QRNG post-processed budget optimization identifying TCN as
+optimal low-budget choice (1.29× in 50.6s) and GRU for medium budgets
+(1.28× in 117.9s).}
+\label{fig:budget_pp_qrng}
+\end{minipage}
+\hfill
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/budget_optimization_analysis_UP_QRNG.pdf}
+\caption{QRNG unprocessed budget optimization showing optimal architectures achieving excellent neural network resistance with improvement factors within 1.70×
+range, with simple models providing efficient quantum randomness assess-
+ment.}
+\label{fig:budget_up_qrng}
+\end{minipage}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/budget_optimization_analysis_PP_PRNG.pdf}
+\caption{PRNG post-processed budget optimization identifying Conv1D
+as optimal low-budget choice (1.09× in 19.4s) and Memory-RNN for medium
+budgets (1.11× in 122.6s).}
+\label{fig:budget_pp_prng}
+\end{minipage}
+\hfill
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/budget_optimization_analysis_UP_PRNG.pdf}
+\caption{PRNG unprocessed budget optimization showing Dilated Conv
+for medium budgets (27.0× in 223.7s) and Memory-RNN for high budgets
+(81.6× in 566.0s).}
+\label{fig:budget_up_prng}
+\end{minipage}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/budget_optimization_analysis_PP_CS-PRNG.pdf}
+\caption{CS-PRNG post-processed budget optimization showing Conv1D
+for low budgets (1.06× in 36.8s) and CNN-LSTM for medium budgets (1.31×
+in 107.9s).}
+\label{fig:budget_pp_csprng}
+\end{minipage}
+\hfill
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/budget_optimization_analysis_UP_CS-PRNG.pdf}
+\caption{CS-PRNG unprocessed budget optimization demonstrating consistent resistance across all budget levels with Conv1D providing optimal efficiency (2.13× in 38.6s).}
+\label{fig:budget_up_csprng}
+\end{minipage}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/comprehensive_efficiency_analysis_PP.pdf}
+\caption{Comprehensive post-processed efficiency analysis showing convergence of all RNG types toward moderate vulnerability levels with distinct architectural preferences.}
+\label{fig:comprehensive_pp}
+\end{minipage}
+\hfill
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/comprehensive_efficiency_analysis_UP.pdf}
+\caption{Comprehensive unprocessed efficiency analysis revealing dramatic
+divergence between RNG types with QRNG maintaining excellent neural network resistance
+and CS-PRNG demonstrating cryptographic resistance.}
+\label{fig:comprehensive_up}
+\end{minipage}
+\end{figure}
+
+
+\section{Cross-Combination Efficiency Hierarchy}
+Comprehensive comparison across all six RNG-processing combinations establishes a clear vulnerability hierarchy with critical neural network predictability implications.
+   
+\textbf{Empirical Vulnerability Hierarchy:} Data-driven analysis establishes distinct vulnerability classes
+based on comprehensive improvement factor metrics from our cleaned dataset:
+\begin{enumerate}
+    \item UP-PRNG (High): Mean improvement 49.32×, peak improvement 255.052×, representing extreme
+       algorithmic vulnerability
+    \item UP-CS-PRNG (Moderate): Mean improvement 2.5×, peak improvement 13.636×, demonstrating
+       cryptographic resistance
+    \item UP-QRNG (Low): Mean improvement 1.33×, peak improvement 3.840×, showing excellent neural network resistance
+    \item PP-CS-PRNG (Excellent): Mean improvement 1.1×, peak improvement 3.840×, showing strong
+       cryptographic design
+    \item PP-QRNG (Excellent): Mean improvement 1.1×, peak improvement 5.120×, demonstrating superior
+       quantum randomness
+    \item PP-PRNG (Good): Mean improvement 0.95×, peak improvement 3.840×, indicating effective post-
+       processing
+\end{enumerate}
+
+\textbf{Architecture-Specific Performance Patterns:} Efficiency analysis (Figures~\ref{fig:budget_pp_all} and \ref{fig:budget_up_all}) reveals distinct
+architectural preferences across RNG-processing combinations. Simple architectures (GRU, Conv1D, TCN)
+achieve optimal efficiency for post-processed generators, providing superior improvement-to-time ratios with
+training times under 120s. Complex architectures (Enhanced Transformer, Hybrid RNG Predictor) show superior pattern recognition capabilities against unprocessed PRNG data, leveraging sophisticated mechanisms
+to exploit algorithmic patterns, while quantum sources maintain excellent neural network resistance across all architectures
+regardless of complexity. Memory-augmented models (Memory-RNN, Attention-RNN) show intermediate efficiency with RNG-dependent performance, achieving peak effectiveness against specific generator-processing
+combinations while remaining ineffective against well-designed quantum and cryptographic sources.
+  
+\textbf{Practical Neural Network Predictability Implications:} The vulnerability hierarchy provides actionable guidance for random
+number generator deployment. Post-processed PRNG offers excellent predictability resistance-efficiency balance (0.95×
+mean improvement), making it suitable for non-critical applications. Quantum random number generators demonstrate superior neural network resistance across both processing states: post-processed quantum sources achieve
+excellent neural network resistance (1.11× mean improvement) while unprocessed sources maintain good neural network resistance (1.33× mean
+improvement), validating quantum indeterminacy principles. CS-PRNG deployment shows robust neural network resistance
+with post-processed versions achieving excellent neural network resistance (1.05× mean improvement) and unprocessed versions maintaining moderate neural network resistance (2.48× mean improvement). The findings demonstrate that RNG type
+selection fundamentally determines predictability resistance, with quantum generators providing superior randomness quality that remains resistant to neural network analysis even without post-processing, while pseudorandom generators require careful
+conditioning to achieve acceptable neural network resistance levels.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/budget_optimization_analysis_PP.pdf}
+\caption{Post-processed budget optimization across all RNG types showing
+QRNG achieving excellent neural network resistance with both simple and complex architectures while PRNG and CS-PRNG favor simpler, more efficient models.}
+\label{fig:budget_pp_all}
+\end{minipage}
+\hfill
+\begin{minipage}{0.7\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/computational_efficiency_analysis/budget_optimization_analysis_UP.pdf}
+\caption{Unprocessed budget optimization revealing QRNG’s excellent
+neural network resistance requiring extended computational investment for minimal pattern
+detection while CS-PRNG maintains resistance even with extended computational budgets.}
+\label{fig:budget_up_all}
+\end{minipage}
+\end{figure}
+
+
+\end{document}

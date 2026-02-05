@@ -1,0 +1,26 @@
+Dear Editor,
+
+We are pleased to submit our manuscript entitled "Multi-Architecture Neural Network Evaluation of Quantum and Classical Random Sequence Predictability" for consideration for publication in Neural Computing and Applications.
+
+This manuscript presents a comprehensive evaluation of 15 neural network architectures for assessing the predictability of random number generators. Our work addresses a critical gap in randomness evaluation by demonstrating that neural network-based assessment provides complementary insights to traditional statistical tests, detecting complex multi-dimensional patterns invisible to classical analysis methods.
+
+Key contributions of this work include:
+
+1. A systematic multi-architecture framework evaluating 15 specialized neural network designs across 1,269 experimental configurations, providing evidence-based architectural recommendations for randomness assessment applications.
+
+2. Demonstration that neural network analysis and traditional NIST SP 800-22 statistical tests detect fundamentally orthogonal aspects of randomness quality, establishing the need for combined assessment methodologies.
+
+3. Comprehensive comparative analysis across quantum, pseudorandom, and cryptographically secure generators, revealing that post-processing effectively equalizes neural network resistance across all generator types.
+
+4. Practical guidance for architecture selection based on computational constraints, identifying Conv1D as optimal for rapid assessment and CNN-LSTM for maximum detection capability.
+
+This work is particularly relevant to Neural Computing and Applications given its focus on practical neural network applications and systematic architectural comparison. The findings have direct implications for cryptographic system design, Monte Carlo simulation validation, and quantum computing applications.
+
+We confirm that this manuscript is original work, has not been published previously, and is not under consideration for publication elsewhere. All authors have approved the manuscript and agree with its submission to Neural Computing and Applications.
+
+We believe this work will be of significant interest to your readership and look forward to your consideration.
+
+Sincerely,
+
+S. K. Rithvik (Corresponding Author)
+On behalf of all authors

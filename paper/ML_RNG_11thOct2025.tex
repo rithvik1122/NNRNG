@@ -1,0 +1,896 @@
+\documentclass[10pt]{article}
+% Required packages
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage{textcomp}
+\usepackage{authblk}
+\usepackage{natbib}
+\usepackage{hyperref}
+% Page setup
+\geometry{margin=1in}
+% Title and author information - BLINDED FOR REVIEW
+\title{Multi-Architecture Neural Network Evaluation of Quantum and Classical Random Sequence Predictability}
+% Author information removed for blind review
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+We present a comprehensive multi-architecture neural network framework for evaluating the predictability of quantum and classical random number generators. Using 15 specialized neural network architectures spanning recurrent, convolutional, attention-based, and hybrid models, we systematically analyze pattern detection capabilities across quantum random number generators (QRNGs), linear congruential pseudorandom generators (PRNGs), and cryptographically secure pseudorandom generators (CS-PRNGs). Our methodology employs standardized next-8-bit prediction tasks across sequence lengths from 1,000 to 1,000,000 samples, encompassing 1,269 experimental configurations across 30 diverse datasets. We quantify predictability using improvement factors (ratio of neural network accuracy to random baseline), where values near 1× indicate strong resistance and higher values reveal exploitable patterns. Our analysis reveals that neural network assessment provides complementary insights to traditional statistical tests, with systematic separation of post-processed (PP) and unprocessed (UP) states revealing critical performance characteristics. Unprocessed analysis demonstrates fundamental differences between generator types: QRNGs show inherent resistance (1.33× average), CS-PRNGs exhibit moderate vulnerability (2.48× average), while PRNGs display extreme predictability (peak values $ \approx $ 255×). However, post-processing effectively equalizes neural network resistance across all generator types (0.948-1.105× improvement factors), indicating that generator selection in well-conditioned systems should prioritize implementation constraints rather than theoretical advantages. Our orthogonal assessment framework demonstrates that neural networks detect complex multi-dimensional patterns invisible to NIST SP 800-22 statistical tests, providing complementary insights to traditional randomness evaluation. Evidence-based architectural recommendations identify Conv1D as optimal for rapid assessment and CNN-LSTM for maximum detection capability.
+\end{abstract}
+\section{Introduction}
+Random number generation is fundamental to numerous computational applications, from Monte Carlo simulations and cryptographic protocols to quantum computing algorithms~\cite{lecuyer2012random}. The quality and unpredictability of random sequences directly impact the performance and reliability of these systems, making robust evaluation methods critical for scientific and technological advancement.
+Traditional statistical tests for randomness, such as the NIST Statistical Test Suite and Diehard tests, provide valuable insights but may not capture subtle patterns detectable by modern machine learning techniques~\cite{rukhin2010statistical,marsaglia1995marsaglia}. Recent advances in deep learning have demonstrated the potential for neural networks to identify complex dependencies in seemingly random data, offering a new paradigm for randomness assessment~\cite{dahiya2024machine,goodfellow2016deep}.
+This study addresses three fundamental questions in computational randomness evaluation: (1) How do different neural network architectures perform in detecting patterns across various RNG types? (2) What is the effect of training sequence length on predictability assessment? (3) How do quantum, pseudo-random and cryptographically secure generators compare under systematic neural network analysis?
+    We evaluated three distinct RNG categories: quantum random number generators (QRNG) utilizing physical quantum phenomena, pseudo-random number generators (PRNG) based on deterministic algorithms, and
+cryptographically secure pseudo-random number generators (CS-PRNG) designed for cryptographic applications. Our methodology employed 15 state-of-the-art neural network architectures, from traditional recurrent
+networks to modern transformer models, across sequence lengths spanning three orders of magnitude.
+    Note: Throughout this work, we use the term ”experiments” to refer to computational experiments
+involving neural network training and evaluation.
+
+\section{Methodology}
+We present a systematic experimental framework for neural network-based predictability assessment across quantum, pseudo-random, and cryptographically secure random number generators. Our approach employs 15 specialized neural network architectures to evaluate pattern detection capabilities across sequence lengths spanning three orders of magnitude (1,000 to 1,000,000 samples), encompassing 1,269 experimental configurations across 30 diverse datasets.
+\subsection{Experimental Framework}
+Our evaluation protocol implements systematic sequence scaling to assess RNG predictability across multiple computational scales. The framework processes 30 datasets through 15 neural network architectures with controlled sequence size variation from 1,000 to 1,000,000 training samples.
+
+\textbf{Data Processing Pipeline:} The pipeline supports both binary (.dat) and text (.txt) formats through adaptive format detection. Binary files undergo 8-bit conversion using byte → format(byte,'08b'), while text files utilize content cleaning algorithms that extract valid binary sequences while handling scientific notation and malformed entries.
+
+Sequence generation employs a sliding window approach creating overlapping input-target pairs from continuous bit streams. Each sequence contains span × 8 input bits followed by 8 target bits, generated using: sequencei = bitstream[i : i + (span + 1) × 8]. Input sequences are converted to integers [0,255] and normalized to [0,1), while target sequences become integer class labels for next-8-bit prediction.
+
+\textbf{Adaptive Span Scaling:} Input sequence length adjusts dynamically based on training set size to optimize computational efficiency and statistical power. The scaling relationship follows:
+$\text{span}_{\text{dynamic}} = \left\lfloor \frac{\text{span}_{\text{base}} \times \sqrt{N_{\text{train}}}}{\sqrt{1000}} \right\rfloor_8$
+where $N_{\text{train}} = 0.6 \times N_{\text{total}}$ represents training set size, with constraints $\text{span}_{\min} = 24$ bits and $\text{span}_{\max} = 96$ bits ensuring computational feasibility while preserving statistical significance.
+\subsection{Random Number Generator Types}
+\textbf{Quantum Random Number Generators (QRNG):} We evaluate 4 quantum sources utilizing quantum optical measurements from beam splitter configurations. These generators exploit fundamental quantum mechanical indeterminacy to produce true randomness~\cite{herrero2017quantum,ma2016quantum}. Quantum sources demonstrate exceptional resistance to neural network prediction with improvement factors ranging from 1.0× to 5.12× (mean 1.218×), establishing quantum indeterminacy as the most robust foundation for unpredictable sequence generation. Complete dataset specifications and experimental parameters are provided in the Supplementary Information.
+
+\textbf{Pseudo-Random Number Generators (PRNG):} Our evaluation encompasses 20 algorithmic gener-
+ators including Linear Congruential Random Number Generators (LCRNG) with two distinct parameter sets:
+Set 1 (a1 =25214903917, c1 =1) for fm * and LCRNG * files, and Set 2 (a2 =1103515245, c2 =12345) for m *
+and output-1.2-m * files, with modulus values m = 2$^{24}$, 2$^{26}$, 2$^{28}$, 2$^{30}$, 2$^{32}$~\cite{park1988random}. These generators demonstrate
+varying complexity levels in deterministic pattern generation across different period lengths.
+    Linear Congruential Random Number Generators (LCRNG) : LCRNG implementations follow
+the recurrence relation:
+\begin{equation}
+X_{n+1} = (a \cdot X_n + c) \bmod m
+\end{equation}
+where $X_n$ represents the $n$-th generated value, $a$ is the multiplier, $c$ is the increment, and $m$ is the modulus.
+The choice of parameters (a, c, m) directly determines the generator’s period length, statistical properties,
+and vulnerability to pattern detection. Our evaluation employs two carefully selected parameter sets that
+represent different computational complexity levels: Parameter Set 1 utilizes the multiplier a1 = 25214903917
+(derived from established LCRNG literature~\cite{li2020deep}) with minimal increment c1 = 1, while Parameter Set 2
+employs the Numerical Recipes constants with a2 = 1103515245 and c2 = 12345~\cite{truong2019machine}. The systematic variation
+The systematic variation of modulus values across powers of 2 ($m = 2^{24}$ through $2^{32}$) enables comprehensive analysis of period-dependent neural network detection capabilities, as theoretical period length scales directly with modulus size according to period $\leq m$.
+    Analysis reveals high vulnerability with peak improvement factors reaching 86.1× and mean values of
+42.7×, confirming expected predictability patterns in algorithmic generators.
+    Cryptographically Secure Pseudo-Random Number Generators (CS-PRNG): Our evaluation
+includes 6 cryptographic implementations based on ChaCha20 stream cipher variants (ChaCha20 V1 5M one,
+ChaCha20 V1 5M two)~\cite{bernstein2008chacha}. These generators are specifically designed to withstand cryptographic attacks
+while maintaining computational efficiency for cryptographic applications. Analysis reveals moderate resistance
+with peak improvement factors of 13.636× and mean values of 1.566×, demonstrating effective cryptographic
+design principles.
+    Data Processing States: Each dataset is evaluated in both unprocessed (UP) and post-processed (PP)
+forms, where post-processing applies Toeplitz hashing~\cite{krawczyk1994lfsr} to remove first-order biases and correlations while
+preserving entropy content. The complete classification of all 30 datasets by generator type and processing
+state is detailed in the Supplementary Information.
+\subsection{Neural Network Architectures}
+A comprehensive suite of 15 neural network architectures was implemented to assess random number gener-
+ator (RNG) predictability across varying algorithmic complexities and architectural paradigms. Each archi-
+tecture implements specialized mechanisms for pattern detection in sequential binary data:
+
+\textbf{Recurrent Neural Networks:}
+\begin{itemize}
+\item \textbf{Long Short-Term Memory (LSTM)}: This deep 2-layer architecture implements 256 hidden units per layer with forget, input, and output gates for long-term dependency modeling~\cite{hochreiter1997long}. A linear input embedding projects 1D sequences to 256D hidden space. We apply Xavier-uniform initialization for input-to-hidden weights (weight ih) and orthogonal initialization for hidden-to-hidden weights (weight hh) to ensure stable gradient flow~\cite{glorot2010understanding}. Dropout probability 0.2 is applied between layers and before final classification. The final timestep output feeds into a 256-class classifier with zero-bias initialization to prevent gradient saturation. The model has a total of 1.12M parameters.
+\item \textbf{Bidirectional LSTM (BiLSTM)}: This architecture uses an asymmetric bidirectional design with 128 units per direction. It yields a total 256D representation through concatenation of forward and backward hidden states. The model captures both past and future context dependencies for improved pattern recognition. It maintains a comparable parameter count to unidirectional LSTM through halved hidden dimensions. We use the same initialization scheme as standard LSTM with orthogonal recurrent weights and Xavier input transformations. This architecture is particularly effective for detecting palindromic patterns and temporal correlations in algorithmic generators. The model has a total of 857K parameters.
+\item \textbf{Gated Recurrent Unit (GRU)}: This model uses a simplified gating mechanism employing reset and update gates without separate cell state~\cite{cho2014learning}. The 2-layer configuration with 256 hidden units achieves 25\% parameter reduction compared to equivalent LSTM while maintaining long-term dependency modeling capabilities. It demonstrates faster training convergence with approximately 30\% reduction in training time compared to LSTM variants. We apply orthogonal initialization for recurrent connections and Xavier initialization for input transformations. The model has a total of 856K parameters.
+\item \textbf{Attention-augmented RNN}: This model enhances an LSTM backbone with additive attention mechanism for weighted sequence aggregation~\cite{bahdanau2014neural,luong2015effective}. Attention weights are computed via single-layer linear transformation $\text{attention}(h_t) = W_a h_t$ followed by softmax normalization over sequence timesteps. The context vector is formed through weighted sum of all hidden states: $c = \sum_t \alpha_t h_t$ where $\alpha_t = \text{softmax}(\text{attention}(h_t))$ represents attention weights. The architecture uses 2-layer LSTM with 256 hidden units per layer, dropout 0.2, and Xavier/orthogonal initialization scheme. The model has a total of 1.12M parameters. It demonstrates superior performance on PRNG sequences with periodic structures through selective focus on relevant temporal patterns.
+\end{itemize}
+\textbf{Convolutional Neural Networks:}
+\begin{itemize}
+\item \textbf{1D CNN}: This architecture performs sequential hierarchical feature extraction using multi-scale convolutional layers with default channel progression [64, 128, 256] and configurable kernel sizes [3, 5, 7]. Each convolution is followed by ReLU activation, batch normalization, and dropout 0.2. The model uses Kaiming normal initialization for convolutional layers~\cite{he2015delving} and constant initialization for BatchNorm (weight=1, bias=0). Global adaptive average pooling reduces the temporal dimension to a single feature vector. The final linear layer employs Xavier initialization. This design provides efficient parameter utilization for pattern detection with configurable architecture depth. The model has a total of 58K parameters.
+\item \textbf{Dilated CNN}: This model employs exponentially increasing dilation rates ($d_i = 2^i$, $i = 0, 1, 2, 3, 4$) to
+     achieve an expanding receptive field without parameter inflation. The architecture consists of a 5-layer
+     stack with constant channel size (256), kernel size 3, and adaptive padding to preserve sequence length.
+     Each convolution is followed by ReLU activation, batch normalization, and dropout 0.2. No residual
+     connections are used in this design. The temporal dimension is reduced by global adaptive average
+ pooling. This configuration enables effective long-range pattern capture through dilated convolutions.
+  The model has a total of 1.05M parameters.
+\item \textbf{ResNet-1D}: This architecture implements 4 residual blocks with constant channel size (default 256)
+~\cite{he2016deep}. Each block contains 2 conv layers with skip connections: $y = F(x) + x$ where $F$ represents Conv-BN-ReLU-Conv-BN (post-activation design). Dimension matching via $1 \times 1$ convolutions is included if channel sizes differ, but is not used in the default configuration. Kaiming initialization maintains
+  variance across layers. The architecture concludes with final global average pooling and a fully connected
+layer. The model has a total of 1.32M parameters with robust gradient propagation properties.
+\end{itemize}
+\textbf{Hybrid Architectures:}
+\begin{itemize}
+\item \textbf{CNN-LSTM}: This two-stage architecture combines a CNN feature extractor with LSTM temporal
+  modeling. The CNN stage uses three parallel convolutional layers (all with the same number of chan-
+  nels, default 128) and kernels [3,5,7], followed by a 1-layer LSTM with 256 units. The CNN stage
+  captures local patterns via concatenated feature maps and batch normalization (no max pooling). The
+  LSTM stage models long-range dependencies in the extracted features. The model has a total of 970K
+  parameters and is particularly effective on CS-PRNG data where local structure combines with global
+  dependencies.
+\item \textbf{CNN-Transformer}: This architecture combines multi-scale CNN preprocessing with Transformer
+  attention mechanisms. It uses 3 parallel conv streams with a 2-layer Transformer encoder. CNN outputs
+  are pooled and linearly projected to 256D embeddings. The Transformer uses 8 attention heads (32D
+  per head), 1024D feedforward layers, and sinusoidal positional encoding (max length 5000). Layer
+  normalization is applied in the standard post-attention and post-feedforward configuration. Dropout
+  0.2 is used throughout the model. The architecture has a total of 1.99M parameters and demonstrates
+exceptional performance on quantum data due to position-invariant attention mechanisms.
+\end{itemize}
+\textbf{Transformer Models:}
+\begin{itemize}
+\item \textbf{Standard Transformer}: This is a 6-layer encoder-only architecture following the Vaswani et al. design
+  ~\cite{vaswani2017attention}. The model uses 8 attention heads with 32D key/query/value projections and a 1024D feedforward
+  dimension with ReLU activation. Sinusoidal positional encoding is implemented as: $PE(pos,2i) = \sin(pos/10000^{2i/d})$, $PE(pos,2i+1) = \cos(pos/10000^{2i/d})$. Layer normalization is applied post-attention and post-feedforward~\cite{ba2016layer}. The model uses attention dropout 0.1, feedforward dropout 0.1, and Xavier
+  initialization for linear layers. The model has a total of 4.80M parameters.
+\item \textbf{Enhanced Transformer}: This is an optimized architecture with pre-layer normalization, GELU activation ($\text{GELU}(x) = x \cdot \Phi(x)$)~\cite{hendrycks2016gaussian}, learnable positional encoding, and residual connections in the output MLP. The model has 6 layers and 8 heads, but with architectural improvements: pre-LN
+  configuration stabilizes training, GELU provides smoother gradients, and learnable position embed-
+  dings adapt to sequence statistics. An additional residual pathway is implemented as: output =
+  MLP(attention out) + attention out. The architecture uses attention dropout 0.1 and demonstrates
+significantly improved convergence properties through enhanced encoder layers and learnable embedding scale. The model has a total of 6.15M parameters.
+\end{itemize}
+\textbf{Advanced Architectures:}
+\begin{itemize}
+\item \textbf{TCN (Temporal Convolutional Network)}: This architecture implements causal dilated convolutions with an exponentially increasing receptive field~\cite{bai2018empirical}. The model uses default 4 layers with dilation pattern [1,2,4,8], achieving adaptive receptive field scaling. Channel progression adapts based on hidden dimension with base channels of hidden dim/2, doubling with each layer. Residual connections in every block ensure gradient flow. Causal padding prevents future information leakage. Dropout 0.2 is applied in residual blocks. Final temporal pooling is achieved via adaptive average pool. The architecture has computational complexity $O(n)$ vs $O(n^2)$ for attention-based models. The model has a total of 7.26M parameters.
+\item \textbf{Memory-augmented RNN}: This model consists of an LSTM backbone with external differentiable memory matrix using configurable memory size (default 128) and vector dimension (hidden dim/4). The reading mechanism is defined as: $r_t = \sum_i w_{t,i}^r M_i$ where read weights $w_t^r$ are computed via softmax over cosine similarity between query vectors and memory keys. Memory parameters (keys and values) are learnable and initialized randomly. The read vector is concatenated with LSTM hidden state for final prediction through a projection layer and ReLU activation. The model has a total of 1.23M parameters.
+\item \textbf{Binary Pattern CNN}: This is a specialized CNN for binary sequence analysis with explicit inductive bias for bit patterns. The input is embedded and batch-normalized with learnable binary pattern filters (8 patterns of size 3) applied via convolution and projected to hidden channels. Four dilated convolutional layers (kernel size 3, exponentially increasing dilations [1,2,4,8]) with batch normalization, PReLU, and dropout (0.2) extract higher-order features. A custom bit correlation layer with learnable correlation patterns and instance normalization models inter-bit dependencies. Global average and max pooling are concatenated before the output layer. The model has a total of 996K parameters.
+\item \textbf{Hybrid RNG Predictor}: This ensemble architecture combines 5 specialized branches: (1) CNN branch with multi-scale convolutions (kernels 3,5) for local patterns, (2) Multi-head attention (8 heads) for global dependencies, (3) 2-layer GRU for sequential modeling, (4) Wavelet transform branch for frequency analysis with 4-level decomposition, (5) Bit statistics branch using layer normalization and GELU activation. Each branch has a dedicated output layer, with final predictions combined via learnable ensemble weights $\alpha_i$ normalized through softmax and learned via gradient descent. The model includes noise regularization during training for improved generalization. The model has a total of 2.24M parameters.
+\end{itemize}
+\subsection{Training Protocol and Evaluation Metrics}
+\textbf{Task Definition}: Models perform next-8-bit prediction given fixed-length context windows, representing a challenging 256-class classification problem. Input sequences are normalized by dividing by 256, with targets as integer class labels [0,255].
+
+\textbf{Data Splitting}: Standardized 60/20/20 train/validation/test splits ensure robust evaluation. Early stopping with patience=10 prevents overfitting, while the Adam optimizer (lr=0.001)~\cite{kingma2014adam} provides consistent training dynamics across architectures.
+
+\textbf{Performance Metrics}:
+\begin{itemize}
+\item \textbf{Improvement Factor}: This is the primary metric calculating the ratio of model accuracy to random guessing baseline ($1/256 \approx 0.39\%$).
+\item \textbf{Training Time}: This measures wall-clock time in seconds for the complete training pipeline.
+\item \textbf{Peak Memory}: This tracks maximum memory consumption during training (MB).
+\item \textbf{Efficiency}: This calculates improvement factor per unit training time (factor/second).
+\end{itemize}
+
+\textbf{Computational Environment}: All experiments are executed on standardized hardware with CUDA acceleration when available. Memory usage tracking via psutil ensures consistent resource monitoring across experimental configurations.
+   Statistical Validation: Comprehensive significance testing using ANOVA (F-statistics) and effect size
+analysis (Cohen’s d) validates observed differences. Multiple comparison corrections ensure statistical rigor
+across 1,269 experimental configurations.
+\section{Results}
+We present comprehensive results from systematic evaluation of neural network predictability across quantum, pseudo-random, and cryptographically secure random number generators. Our analysis encompasses 1,269 experimental configurations spanning 30 datasets, 15 neural network architectures, and four sequence scales (1K-1M samples), revealing significant differences in predictability between RNG types and establishing computational efficiency benchmarks.
+
+\subsection{Statistical Test Suite Validation}
+We conducted comprehensive comparison using the complete NIST SP 800-22 statistical test suite and neural network analysis on identical 100K bit sequences. This validation demonstrates the orthogonal nature of statistical and neural network assessment methodologies.
+
+\textbf{NIST SP 800-22 Implementation:} Our analysis implements the complete canonical suite comprising 15 standardized tests generating 17 individual test results when variants are counted separately:
+\begin{itemize}
+\item \textbf{Basic Frequency \& Pattern Tests:} Frequency (Monobit), Block Frequency, Runs, Longest Run of Ones (4 tests)
+\item \textbf{Spectral \& Matrix Tests:} Binary Matrix Rank, Discrete Fourier Transform (Spectral) (2 tests)
+\item \textbf{Template Matching Tests:} Non-overlapping Template Matching, Overlapping Template Matching (2 tests)
+\item \textbf{Complexity \& Entropy Tests:} Maurer's Universal Statistical, Linear Complexity, Approximate Entropy (3 tests)
+\item \textbf{Serial Correlation Tests:} Serial Test with 2 variants (Serial-1, Serial-2) (2 tests)
+\item \textbf{Cumulative Sum Tests:} Forward and Reverse Cumulative Sums (2 tests)
+\item \textbf{Random Walk Tests:} Random Excursions, Random Excursions Variant (2 tests)
+\end{itemize}
+
+\textbf{Note:} The 15 core NIST tests generate 17 individual pass/fail results when variants are counted separately (Serial test has 2 variants, Cumulative Sums test has 2 directions, and Random Excursions includes 2 separate tests). Pass rates are calculated as the percentage of the 17 individual test results that achieve p-values $\geq$ 0.01.
+
+\textbf{Critical Discovery - Orthogonal Assessment Capabilities:} Our analysis reveals that NIST statistical tests and neural network assessment detect fundamentally different types of patterns, with striking examples of orthogonal performance:
+
+\begin{itemize}
+    \item \textbf{PRNG-UP (fm\_24\_5.txt):} Achieves 41.2\% NIST pass rate yet demonstrates 116.8× neural network improvement factor, indicating highly exploitable patterns that standardized statistical tests cannot detect.
+    
+    \item \textbf{QRNG-UP (fm\_96\_5.txt):} Fails 76.5\% of NIST tests (23.5\% pass rate) yet achieves only 1.53× neural network improvement factor, demonstrating that statistical failure does not predict neural network vulnerability.
+    
+    \item \textbf{Post-processed generators:} Show improved NIST performance (58.8-64.7\% pass rates) with consistently low neural network improvement factors (0.95-1.18×), indicating convergent assessment in well-designed systems.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Complete NIST SP 800-22 vs Neural Network Assessment Comparison}
+\label{tab:nist_vs_nn_comprehensive}
+\begin{tabular}{@{}l@{\hspace{6pt}}c@{\hspace{6pt}}c@{\hspace{6pt}}c@{\hspace{6pt}}c@{}}
+\toprule
+\textbf{RNG Type} & \textbf{NIST Pass Rate} & \textbf{NN Improv. Factor} & \textbf{NIST Assess.} & \textbf{NN Assess.} \\
+\midrule
+QRNG-PP    & 58.8\% & 1.18× & Moderate & Random-like \\
+QRNG-UP    & 23.5\% & 1.53× & Poor & Random-like \\
+PRNG-PP    & 64.7\% & 0.99× & Good & Random-like \\
+PRNG-UP    & 41.2\% & 116.8× & Mixed & Highly Predictable \\
+CS-PRNG-PP & 64.7\% & 0.95× & Good & Random-like \\
+CS-PRNG-UP & 35.3\% & 4.38× & Poor & Moderately Predict. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Detailed NIST SP 800-22 Test Results by Category (17 Individual Test Results from 15 Core Tests)}
+\label{tab:nist_detailed_results}
+\footnotesize
+\begin{tabular}{@{}l@{\hspace{4pt}}c@{\hspace{4pt}}c@{\hspace{4pt}}c@{\hspace{4pt}}c@{\hspace{4pt}}c@{\hspace{4pt}}c@{}}
+\toprule
+\textbf{Test Category} & \textbf{Q-PP} & \textbf{Q-UP} & \textbf{P-PP} & \textbf{P-UP} & \textbf{CS-PP} & \textbf{CS-UP} \\
+\midrule
+Basic Frequency Tests & 4/4 & 0/4 & 4/4 & 3/4 & 4/4 & 2/4 \\
+Spectral \& Matrix Tests & 2/2 & 2/2 & 2/2 & 1/2 & 2/2 & 0/2 \\
+Template Tests & 0/2 & 0/2 & 1/2 & 1/2 & 1/2 & 1/2 \\
+Complexity Tests & 2/3 & 2/3 & 2/3 & 2/3 & 2/3 & 2/3 \\
+Serial Tests (2 variants) & 2/2 & 0/2 & 2/2 & 0/2 & 2/2 & 1/2 \\
+Cumulative Sum Tests (2 variants) & 0/2 & 0/2 & 0/2 & 0/2 & 0/2 & 0/2 \\
+Random Walk Tests (2 tests) & 0/2 & 0/2 & 0/2 & 0/2 & 0/2 & 0/2 \\
+\midrule
+\textbf{Total (17 tests)} & \textbf{10/17} & \textbf{4/17} & \textbf{11/17} & \textbf{7/17} & \textbf{11/17} & \textbf{6/17} \\
+\textbf{Pass Rate} & \textbf{58.8\%} & \textbf{23.5\%} & \textbf{64.7\%} & \textbf{41.2\%} & \textbf{64.7\%} & \textbf{35.3\%} \\
+\bottomrule
+\end{tabular}
+\\[0.5em]
+\small{\textbf{Column abbreviations:} Q-PP/UP = QRNG Post-processed/Unprocessed, P-PP/UP = PRNG Post-processed/Unprocessed, CS-PP/UP = CS-PRNG Post-processed/Unprocessed}
+\end{table}
+
+\textbf{Critical Discovery - Orthogonal Assessment Capabilities:} Our analysis reveals that NIST statistical tests and neural network assessment detect fundamentally different types of patterns, with striking examples of orthogonal performance:
+
+\begin{itemize}
+    \item \textbf{PRNG-UP (fm\_24\_5.txt):} Achieves 41.2\% NIST pass rate yet demonstrates 116.8× neural network improvement factor, indicating highly exploitable patterns that standardized statistical tests cannot detect.
+    
+    \item \textbf{QRNG-UP (fm\_96\_5.txt):} Fails 76.5\% of NIST tests (23.5\% pass rate) yet achieves only 1.53× neural network improvement factor, demonstrating that statistical failure does not predict neural network vulnerability.
+    
+    \item \textbf{Post-processed generators:} Show improved NIST performance (58.8-64.7\% pass rates) with consistently low neural network improvement factors (0.95-1.18×), indicating convergent assessment in well-designed systems.
+\end{itemize}
+
+These empirical results provide compelling evidence that the two assessment methodologies are orthogonal: they detect different aspects of randomness quality and neural network vulnerability. Traditional NIST tests excel at detecting simple statistical deviations, while neural networks identify complex multi-dimensional patterns that may be invisible to classical analysis.
+
+\textbf{Implications for Cryptographic Randomness Assessment:} These findings reveal critical limitations in relying solely on NIST SP 800-22 for randomness evaluation: (1) Standardized statistical tests can miss complex multi-dimensional patterns exploitable by machine learning, (2) NIST test failure does not necessarily predict neural network vulnerability, and (3) Comprehensive randomness assessment requires both traditional statistical analysis and neural network evaluation to detect the full spectrum of potential vulnerabilities. The orthogonal nature of these assessments suggests that current randomness standards may be insufficient for detecting machine learning-exploitable patterns.
+
+\textbf{Theoretical Significance and Cryptographic Implications:} This empirical validation demonstrates that neural network improvement factors capture pattern complexity beyond the scope of traditional entropy measures or NIST statistical tests. While Shannon entropy approaches 1.0 bit for all tested sequences (indicating maximal traditional randomness), neural network analysis reveals exploitable structure ranging from 0.95× to 116.8× improvement factors. This establishes neural network assessment as a critical complementary evaluation methodology for next-generation cryptographic systems, particularly given the growing threat of machine learning attacks on cryptographic implementations.
+
+\subsection{Dataset-Level Performance Analysis}
+Comprehensive analysis of 1,269 experimental configurations across 30 datasets reveals distinct performance
+signatures for different RNG types (Figure~\ref{fig:improvement_scaling}). Individual dataset analysis preserves granular information
+while enabling robust statistical inference across generator categories.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{sequence_scaling_results/journal_plots/scaling_improvement_factor.pdf}
+\caption{Improvement factor scaling across sequence sizes, showing the relationship between training dataset size and neural network predictability across all RNG types. The plot demonstrates how improvement factors vary with sequence length for different neural network architectures, with higher factors indicating greater neural network predictability. Results are aggregated across all generator types and processing states to reveal general scaling trends in the 1K to 1M sequence range.}
+\label{fig:improvement_scaling}
+\end{figure}
+    Quantum Source Analysis: QRNG datasets demonstrate excellent resistance to neural network pre-
+diction across both processing states. Post-processed quantum sources achieve mean improvement factors of $1.105 \pm 0.79$ with maximum peaks of $5.12\times$, while unprocessed quantum sources achieve mean improvement factors of
+ment factors of 1.331×±0.63× with maximum peaks of 3.84×. Both processing states demonstrate excellent
+randomness quality, with all quantum sources achieving neural network improvement factors well below
+other generator types, validating the superior predictability resistance of quantum entropy sources regardless
+of processing state.
+
+\subsection{Statistical Significance and Effect Size Analysis}
+Rigorous statistical testing establishes both the statistical significance and practical importance of observed
+differences between RNG types across all sequence scales. We employ complementary statistical measures to
+validate our findings: ANOVA F-tests for significance testing and Cohen’s d for effect size quantification. All
+analyses aggregate both post-processed (PP) and unprocessed (UP) data states to capture the full spectrum
+of generator behavior under varying conditioning scenarios.
+    Statistical Framework Design: Our analysis treats each experimental configuration as an independent
+observation, with improvement factors as the dependent variable and RNG type (QRNG, PRNG, CS-PRNG)
+as the primary grouping factor. Processing state (PP/UP) contributes additional within-group variance but
+does not alter the fundamental between-group comparisons, as both states are represented proportionally
+across all RNG types.
+    \textbf{One-Way Analysis of Variance (ANOVA)}: We test the null hypothesis $H_0 : \mu_{QRNG} = \mu_{PRNG} = \mu_{CS-PRNG}$ that mean neural network improvement factors are equal across RNG types. The F-statistic quantifies whether observed differences in predictability between RNG types exceed what would be expected from random variation alone:
+\begin{equation}
+F = \frac{MS_{between}}{MS_{within}} = \frac{SSB/(k-1)}{SSW/(N-k)}
+\end{equation}
+   \textbf{Context-Specific F-Statistic Interpretation}: In our RNG predictability analysis, the F-statistic
+components have specific meanings:
+\begin{equation}
+MS_{between} = \frac{SSB}{k-1} = \frac{\sum_{i=1}^{k} n_i (\bar{X}_i - \bar{X})^2}{k-1}
+\end{equation}
+\begin{equation}
+MS_{within} = \frac{SSW}{N-k} = \frac{\sum_{i=1}^{k} \sum_{j=1}^{n_i} (X_{ij} - \bar{X}_i)^2}{N-k}
+\end{equation}
+where:
+\begin{itemize}
+\item $MS_{between}$ quantifies how much neural network predictability varies between RNG types (QRNG vs PRNG vs CS-PRNG). Large values indicate that quantum, pseudorandom, and cryptographic generators produce fundamentally different levels of neural network predictability.
+\item $MS_{within}$ captures predictability variation within each RNG type due to processing differences (PP/UP),
+     architectural choices, dataset variations, and experimental noise. This represents the ”background”
+     variability that exists even among generators of the same fundamental type.
+\item The F-ratio $MS_{between}/MS_{within}$ measures whether systematic differences between RNG types exceed random fluctuations within types. Values $\gg 1$ indicate that RNG type fundamentally determines neural network predictability beyond experimental variation.
+\end{itemize}
+Statistical Parameters: $k = 3$ RNG types, $n_i$ is the sample size for group $i$, $\bar{X}_i$ is the mean improvement factor for RNG type $i$, $\bar{X}$ is the overall grand mean across all experiments, $N$ is the total sample size across all 1,269 configurations, and $X_{ij}$ represents individual improvement factor observations.
+P-value Mathematical Definition and Computational Implementation: The p-values in our analysis are computed using \texttt{scipy.stats.f\_oneway()}, which implements the standard one-way ANOVA test. The p-value is mathematically defined as:
+\begin{equation}
+p = P(F \geq F_{observed} | H_0 \text{ is true})
+\end{equation}
+where $F_{observed}$ is our computed F-statistic and the probability is calculated under the F-distribution with degrees of freedom $(k-1, N-k)$. Computationally, this is implemented as:
+\begin{equation}
+p = 1 - CDF_F(F_{observed}; k-1, N-k)
+\end{equation}
+where $CDF_F$ is the cumulative distribution function of the F-distribution.
+    Implementation Details: Our statistical analysis groups improvement factors by RNG type (QRNG,
+PRNG, CS-PRNG) for each sequence size, then applies \texttt{scipy.stats.f\_oneway(*rng\_groups)}~\cite{virtanen2020scipy} which
+tests the null hypothesis $H_0: \mu_{QRNG} = \mu_{PRNG} = \mu_{CS-PRNG}$ . The function returns both the F-statistic and
+its associated p-value computed from the F-distribution, following the algorithm from Heiman’s ”Research
+Methods in Statistics”~\cite{heiman2010understanding}.
+    In our RNG predictability context, p-values quantify: ”If quantum, pseudorandom, and cryptographic
+generators truly had identical neural network predictability, what is the probability of observing F-statistics as
+extreme or more extreme than we measured?” Small p-values ($< 0.05$) indicate that such extreme differences
+would be highly unlikely under the null hypothesis, providing evidence that RNG types have fundamentally
+different predictability properties.
+    
+\textbf{Processing State Analysis}: Processing effects vary dramatically by RNG type, necessitating separate
+statistical analysis for post-processed (PP) and unprocessed (UP) data.
+    Key Findings: Table~\ref{tab:processing-state-impact} reveals that PRNG generators exhibit extreme processing sensitivity with 52×
+improvement ratios, while quantum sources show modest benefits (1.2× ratio) and cryptographic generators
+demonstrate moderate advantages (2.4× ratio). Table~\ref{tab:statistical-significance} shows that post-processing reduces RNG type
+distinguishability at longer sequences (PP data shows minimal significance), while unprocessed data preserves
+strong RNG type characteristics that neural networks readily exploit, particularly at longer sequences (UP 1M: $F=64.38$, $p=5.2 \times 10^{-21}$).
+    
+\textbf{Cohen’s d Effect Size Analysis}: Statistical significance alone does not quantify practical importance.
+Cohen’s d measures standardized mean differences between groups using pooled standard deviation. The
+effect size is calculated as:
+\begin{table}[htbp]
+\centering
+\caption{Processing State Impact on Neural Network Predictability}
+\label{tab:processing-state-impact}
+\begin{tabular}{lccccr}
+\toprule
+\textbf{RNG Type} & \textbf{PP Mean±Std} & \textbf{PP Max} & \textbf{UP Mean±Std} & \textbf{UP Max} & \textbf{Improvement Ratio} \\
+\midrule
+QRNG & $1.10 \pm 0.79 \times$ & $5.12 \times$ & $1.33 \pm 0.63 \times$ & $3.84 \times$ & $1.20 \times$ \\
+PRNG & $0.95 \pm 0.55 \times$ & $3.84 \times$ & $49.32 \pm 89.82 \times$ & $255.05 \times$ & $52.03 \times$ \\
+CS-PRNG & $1.05 \pm 0.57 \times$ & $3.84 \times$ & $2.48 \pm 3.48 \times$ & $13.64 \times$ & $2.37 \times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[htbp]
+\centering
+\caption{Statistical Significance of RNG Type Differences by Processing State}
+\label{tab:statistical-significance}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Sequence Size} & \textbf{PP F-statistic} & \textbf{PP p-value} & \textbf{UP F-statistic} & \textbf{UP p-value} \\
+\midrule
+1K & 3.84 & 0.023* & 2.46 & 0.089 \\
+10K & 0.084 & 0.920 & 4.07 & 0.019* \\
+100K & 2.54 & 0.082 & 6.52 & 0.002** \\
+1M & 0.078 & 0.925 & 64.38 & $5.2 \times 10^{-21}$ *** \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize *$p < 0.05$, **$p < 0.01$, ***$p < 0.001$}
+\end{tabular}
+\end{table}
+Cohen's d Effect Size Analysis: We quantify the magnitude of differences between RNG types using Cohen's d, which measures standardized effect size independent of sample size variations:
+\begin{equation}
+d = \frac{\bar{X}_1 - \bar{X}_2}{s_{pooled}}
+\end{equation}
+where $\bar{X}_1$ and $\bar{X}_2$ are the sample means for groups 1 and 2, respectively, and $s_{pooled}$ is the pooled standard deviation computed as:
+\begin{equation}
+s_{pooled} = \sqrt{\frac{(n_1 - 1)s_1^2 + (n_2 - 1)s_2^2}{n_1 + n_2 - 2}}
+\end{equation}
+   Cohen’s interpretation guidelines~\cite{cohen1988statistical} classify effect sizes as small (d = 0.2), medium (d = 0.5), or large
+(d = 0.8), indicating the magnitude of practical significance.
+\begin{table}[htbp]
+\centering
+\caption{Cohen's d Effect Sizes for RNG Type Comparisons by Processing State}
+\label{tab:effect_sizes}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Comparison} & \textbf{1K} & \textbf{10K} & \textbf{100K} & \textbf{1M} \\
+\midrule
+\multicolumn{5}{l}{\textit{Post-Processed (PP) Data}} \\
+QRNG vs PRNG & 0.51$^{\text{M}}$ & -0.07$^{\text{S}}$ & 0.36$^{\text{S}}$ & -0.01$^{\text{S}}$ \\
+QRNG vs CS-PRNG & 0.14$^{\text{S}}$ & -0.09$^{\text{S}}$ & 0.61$^{\text{M}}$ & -0.14$^{\text{S}}$ \\
+PRNG vs CS-PRNG & -0.40$^{\text{S}}$ & -0.02$^{\text{S}}$ & 0.12$^{\text{S}}$ & -0.06$^{\text{S}}$ \\
+\midrule
+\multicolumn{5}{l}{\textit{Unprocessed (UP) Data}} \\
+QRNG vs PRNG & 0.40$^{\text{S}}$ & 0.15$^{\text{S}}$ & -0.55$^{\text{M}}$ & -1.70$^{\text{L}}$ \\
+QRNG vs CS-PRNG & 0.52$^{\text{M}}$ & -0.40$^{\text{S}}$ & -0.72$^{\text{M}}$ & -0.99$^{\text{L}}$ \\
+PRNG vs CS-PRNG & 0.14$^{\text{S}}$ & -0.62$^{\text{M}}$ & 0.53$^{\text{M}}$ & 1.66$^{\text{L}}$ \\
+\midrule
+\multicolumn{5}{l}{\textit{Processing State Comparisons (PP vs UP)}} \\
+QRNG: PP vs UP & 0.06$^{\text{S}}$ & -0.09$^{\text{S}}$ & -2.29$^{\text{L}}$ & -9.65$^{\text{L}}$ \\
+PRNG: PP vs UP & -0.09$^{\text{S}}$ & 0.13$^{\text{S}}$ & -0.68$^{\text{M}}$ & -2.09$^{\text{L}}$ \\
+CS-PRNG: PP vs UP & 0.43$^{\text{S}}$ & -0.50$^{\text{M}}$ & -1.15$^{\text{L}}$ & -1.29$^{\text{L}}$ \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize $^{\text{S}}$Small ($|d|$ $<$ 0.5), $^{\text{M}}$Medium (0.5 $\leq$ $|d|$ $<$ 0.8), $^{\text{L}}$Large ($|d|$ $\geq$ 0.8)}
+\end{tabular}
+\end{table}
+    
+\textbf{Processing State Effect Size Interpretation}: Table~\ref{tab:effect_sizes} reveals distinct patterns across processing
+states and sequence lengths, demonstrating the practical significance of observed differences.
+
+
+\textbf{Post-Processed Data Patterns}: PP data shows generally small effect sizes across RNG type comparisons, indicating that post-processing successfully homogenizes performance. The largest PP effect is QRNG vs CS-PRNG at 100K sequences (d=0.61, medium), suggesting modest but meaningful differences even after processing. The consistently small effect sizes for PRNG comparisons (all $|d| < 0.4$) demonstrate that post-processing effectively neutralizes algorithmic predictability.
+
+  
+\textbf{Unprocessed Data Patterns}: UP data reveals dramatically larger effect sizes, particularly at longer
+sequences. At 1M sequences, QRNG vs PRNG reaches d=-1.70 (large) and PRNG vs CS-PRNG achieves
+d=1.66 (large), indicating that unprocessed data preserves fundamental generator differences that neural
+networks can exploit. The progression toward larger effect sizes at longer sequences (1M) demonstrates that
+increased training data amplifies the detection of inherent generator characteristics.
+
+   
+\textbf{Processing State Impact}: The PP vs UP comparisons reveal the magnitude of processing benefits.
+QRNG shows the most dramatic processing effects at longer sequences (100K: d=-2.29, 1M: d=-9.65), indicat-
+ing that even excellent quantum sources benefit substantially from conditioning. PRNG demonstrates large
+processing effects at 1M sequences (d=-2.09), while CS-PRNG shows consistent large effects across longer
+sequences (100K: d=-1.15, 1M: d=-1.29). These large effect sizes validate that processing state fundamentally
+alters neural network discrimination capability.
+
+    
+\textbf{Statistical Power and Reliability}: With 1,269 experimental configurations providing substantial statistical power, our results demonstrate exceptional reliability. The combination of extreme statistical significance ($p < 10^{-9}$) and large practical effect sizes ($d > 0.8$) establishes robust evidence for fundamental differences in neural network predictability across RNG types.
+\subsection{Architecture Performance and Consistency}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{sequence_scaling_results/journal_plots/scaling_heatmap.pdf}
+\caption{Performance heatmap showing improvement factors across neural network architectures and RNG types. Enhanced Transformer and Hybrid RNG Predictor models demonstrate superior consistency, while recurrent networks show variable performance dependent on generator type.}
+\label{fig:performance_heatmap}
+\end{figure}
+    \textbf{Model Performance Consistency Analysis}: Table~\ref{tab:model_consistency} presents coefficient of variation (CV) analysis
+across 1,269 experimental configurations, comparing model consistency between post-processed (PP) and
+unprocessed (UP) data. The performance heatmap (Figure~\ref{fig:performance_heatmap}) provides a complementary visual represen-
+tation showing improvement factors across neural network architectures and RNG types, where Enhanced
+Transformer and Hybrid RNG Predictor models demonstrate superior consistency, while recurrent networks
+show variable performance dependent on generator type. CV values quantify the relative variability of neural
+network improvement factors across different datasets, RNG types, and experimental conditions for each
+processing state.
+
+   \textbf{Processing State CV Analysis}: CV quantifies relative variability of improvement factors, defined as:
+\begin{table}[htbp]
+\centering
+\caption{Neural Network Architecture Performance Consistency by Processing State}
+\label{tab:model_consistency}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Architecture} & \textbf{PP CV} & \textbf{UP CV} & \textbf{Consistency Pattern} \\
+\midrule
+\multicolumn{4}{l}{\textit{Highest Consistency (Low CV)}} \\
+Transformer & 0.634 & 0.574 & Consistently low across states \\
+Conv1D & 0.468 & 3.376 & PP-favored, UP variable \\
+LSTM & 0.491 & 2.091 & PP-favored, UP variable \\
+ResNet & 0.499 & 2.452 & PP-favored, UP variable \\
+TCN & 0.478 & 2.343 & PP-favored, UP variable \\
+Dilated Conv & 0.581 & 2.931 & PP-favored, UP variable \\
+\midrule
+\multicolumn{4}{l}{\textit{Moderate Consistency}} \\
+BiLSTM & 0.580 & 1.981 & PP-favored, UP moderate \\
+CNN-LSTM & 0.619 & 2.049 & PP-favored, UP moderate \\
+Binary Pattern CNN & 0.580 & 2.173 & PP-favored, UP moderate \\
+GRU & 0.719 & 2.094 & PP-favored, UP moderate \\
+Attention-RNN & 0.660 & 2.246 & PP-favored, UP moderate \\
+Enhanced Transformer & 0.726 & 2.358 & PP-favored, UP moderate \\
+Hybrid RNG Predictor & 0.681 & 1.854 & PP-favored, UP moderate \\
+Memory-RNN & 0.647 & 1.911 & PP-favored, UP moderate \\
+\midrule
+\multicolumn{4}{l}{\textit{Variable Consistency (High CV)}} \\
+CNN-Transformer & 0.575 & 4.749 & PP consistent, UP highly variable \\
+\bottomrule
+\multicolumn{4}{l}{\footnotesize CV = $\sigma_{\text{improvement}}/\mu_{\text{improvement}}$, separated by processing state}
+\end{tabular}
+\end{table}
+\begin{equation}
+CV = \frac{\sigma_{\text{improvement}}}{\mu_{\text{improvement}}}
+\end{equation}
+    where $\sigma_{improvement}$ and $\mu_{improvement}$ represent the standard deviation and mean of improvement factors
+calculated separately for post-processed (PP) and unprocessed (UP) data across all 30 datasets, 4 sequence
+lengths, and 3 RNG types. Key findings reveal that **most architectures demonstrate higher consistency
+on PP data** (lower CV) compared to UP data, with Transformer being the notable exception showing
+consistently low CV values across both processing states.
+
+    \textbf{Key Consistency Findings:} The standard Transformer demonstrates exceptional consistency (CV=0.531),
+significantly outperforming all other architectures. Simple architectures like Conv1D (CV=1.166) and ResNet
+(CV=1.193) show high consistency, while recurrent architectures (LSTM CV=1.474, BiLSTM CV=1.533,
+GRU CV=1.612) demonstrate moderate consistency. Complex architectures show variable performance,
+with Enhanced Transformer (CV=1.620) and Attention-RNN (CV=1.624) exhibiting the highest variability
+among neural network models, indicating that architectural complexity can compromise consistency across
+diverse experimental conditions.
+\subsection{Computational Scaling Analysis}
+\textbf{Training Time Scaling:} Empirical power-law analysis of computational costs across sequence lengths
+(Figure~\ref{fig:computational_scaling}) reveals similar scaling behavior across architecture families. Recurrent models scale as $O(N^{1.16})$
+with excellent fit ($R^2 = 0.991$), convolutional architectures as $O(N^{1.14})$ with $R^2 = 0.996$, and transformer
+models as $O(N^{1.16})$ with $R^2 = 0.985$, where N represents sequence length~\cite{bai2018empirical,vaswani2017attention}. Despite similar exponents,
+transformer models require substantially higher computational resources with absolute training times 1.5-2×
+longer than recurrent alternatives at equivalent sequence lengths.
+    
+\textbf{Architecture-Specific Scaling Details:} Individual model analysis reveals consistent scaling patterns
+within architecture families. Recurrent models show scaling exponents ranging from 1.01 (LSTM) to 1.27
+(Attention-RNN), with GRU achieving optimal fit ($R^2 = 0.995$)~\cite{bai2018empirical,cho2014learning}. CNN architectures demonstrate tight
+clustering around the family average, with exponents from 1.03 (Conv1D) to 1.18 (ResNet)~\cite{he2016deep}. Transformer
+models exhibit moderate variation with Enhanced Transformer showing the steepest scaling $(O(N^{1.21}))$
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{sequence_scaling_results/journal_plots/scaling_training_time.pdf}\\
+(a)
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{sequence_scaling_results/journal_plots/scaling_memory_usage.pdf}\\
+(b)
+\end{minipage}
+\caption{Computational resource scaling across sequence lengths. (a) Training time follows power-law relationships with different exponents for each architecture class. (b) Memory consumption scales similarly, with transformer models requiring 2-3$\times$ more resources than recurrent alternatives.}
+\label{fig:computational_scaling}
+\end{figure}
+ while standard Transformer scales more favorably $(O(N^{1.13}))$~\cite{vaswani2017attention}.
+
+ \textbf{Efficiency Analysis:} Pareto frontier analysis (Figure~\ref{fig:efficiency_analysis}) identifies optimal architectures for different
+ computational budgets across processing states. Comprehensive efficiency analysis with detailed Pareto
+ frontiers for each RNG type and processing state is presented in the Supplementary Information:
+     
+ \textbf{Post-Processed (PP) Data:}
+      \begin{itemize}
+                                       \item Low Budget: Conv1D consistently provides best efficiency (2.79 imp/sec PRNG, 2.22 imp/sec QRNG,
+                                         3.25 imp/sec CS-PRNG)
+                                       \item Medium Budget: TCN optimal for QRNG (3.05 imp/sec), Memory-RNN for PRNG (1.66 imp/sec),
+                                         CNN-LSTM for CS-PRNG (2.82 imp/sec)
+                                       \item High Budget: Enhanced Transformer achieves maximum improvement factors (5.120× QRNG, though
+                                         at lower efficiency)
+                                       \item Unprocessed (UP) Data:
+                                       \item Low Budget: Conv1D provides optimal efficiency (4.36 imp/sec QRNG, 4.03 imp/sec CS-PRNG)
+                                       \item Medium Budget: Dilated Conv excels for PRNG (3.14 imp/sec), Enhanced Transformer for QRNG
+                                         (1.72 imp/sec)
+                                       \item High Budget: LSTM achieves maximum PRNG discrimination (255.052×), Enhanced Transformer
+                                         for QRNG (5.120×), GRU for CS-PRNG (13.636×)
+      \end{itemize}
+ 
+
+      \textbf{Sequence Size Effects:} Improvement factors increase dramatically from 100K to 1M sequences across all
+ architectures, demonstrating the critical importance of sufficient training data for effective RNG classification.
+ While computational efficiency may plateau for some models, the discrimination capability continues to
+ scale significantly with larger sequence sizes, particularly for transformer architectures which show superior
+ capacity for complex pattern detection at scale. Detailed sequence scaling analysis across all RNG types and
+ processing states is provided in the Supplementary Information.
+                                          \subsection{Processing State Analysis: PP vs UP Performance Comparison}
+ \textbf{Data Processing Impact:} Systematic comparison between preprocessed (PP) and unprocessed (UP) data
+ reveals significant performance differences across RNG types and architectural families (Figures 5, 6, and 7).
+ Preprocessing effects vary dramatically based on generator complexity and neural network design.
+      \begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{sequence_scaling_results/journal_plots/scaling_efficiency.pdf}
+\caption{Computational efficiency analysis showing improvement factor per unit training time across different architectures and sequence scales. GRU and simple CNN models provide optimal efficiency for resource-constrained applications, while Enhanced Transformer maximizes discrimination capability at higher computational cost.}
+\label{fig:efficiency_analysis}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/specialized_plots/model_data_heatmaps/improvement_heatmap_QRNG_PP.png}\\
+(a)
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/specialized_plots/model_data_heatmaps/improvement_heatmap_QRNG_UP.png}\\
+(b)
+\end{minipage}
+\caption{QRNG performance heatmaps comparing post-processed (PP) vs unprocessed (UP) data across architectures and sequence sizes. Both processing states show excellent randomness quality with modest improvement factors, demonstrating the inherent strength of quantum sources. Post-processed data shows slightly better consistency (mean=1.11×) while unprocessed data maintains good performance (mean=1.33×), with both states showing low predictability.}
+\label{fig:qrng_pp_up}
+\end{figure}
+
+\textbf{QRNG Processing Effects:} Quantum generators demonstrate excellent performance across processing
+states with modest processing effects (Figure~\ref{fig:qrng_pp_up}). Post-processed quantum sources achieve improvement
+factors ranging from 0.76× to 5.12× (mean: 1.11±0.79×), while unprocessed quantum sources show im-
+provement factors from 1.03× to 3.84× (mean: 1.33±0.63×). The processing effect is relatively modest for
+quantum sources (UP/PP ratio: 1.20×), indicating that quantum generators maintain excellent randomness
+characteristics in both processed and unprocessed states, with only minor systematic patterns that neural
+networks can exploit.
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/specialized_plots/model_data_heatmaps/improvement_heatmap_PRNG_PP.png}\\
+(a)
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/specialized_plots/model_data_heatmaps/improvement_heatmap_PRNG_UP.png}\\
+(b)
+\end{minipage}
+\caption{PRNG performance comparison showing significant processing state sensitivity. Unprocessed data enables dramatically higher improvement factors (up to 255.1×) compared to preprocessed, indicating that processing removes exploitable algorithmic patterns that neural networks can detect.}
+\label{fig:prng_pp_up}
+\end{figure}
+    
+\textbf{PRNG Processing Sensitivity:} Pseudo-random generators exhibit pronounced differences between
+processing states (Figure~\ref{fig:prng_pp_up}). UP data shows consistently higher improvement factors than PP data (49.3×
+vs 0.95× mean improvement factors), suggesting that unprocessed pseudo-random data contains exploitable
+patterns that processing removes. Recurrent architectures (LSTM, BiLSTM) show maximum sensitivity to
+processing state, with LSTM achieving the highest UP improvement factor (255.052×) while maintaining
+modest PP performance (1.01×).
+   
+\textbf{CS-PRNG Robustness:} Cryptographically secure generators maintain low predictability across both
+processing states (Figure~\ref{fig:csprng_pp_up}), with improvement factors consistently below 13.6× for all architectures. This
+processing-invariant predictability resistance confirms robust cryptographic design. Even sophisticated models (Enhanced
+Transformer, Hybrid RNG Predictor) achieve minimal predictive advantage, validating cryptographic as-
+sumptions.
+\subsection{Architecture Performance Highlights}
+\textbf{Performance Leaders by Category:} Analysis across 1,269 experimental configurations reveals distinct
+optimal architectures for different performance criteria, as illustrated in the training analysis (Figure~\ref{fig:training_analysis}) and
+efficiency scaling comparison (Figure~\ref{fig:computational_efficiency_scaling}):
+   
+\textbf{Maximum Discrimination:}
+    \begin{itemize}
+        \item PRNG UP: LSTM achieves 255.052× improvement, demonstrating exceptional vulnerability detection
+        \item QRNG PP: Enhanced Transformer reaches 5.120×, optimal for post-processed quantum analysis
+        \item CS-PRNG UP: GRU achieves 13.636× improvement, maximum cryptographic assessment
+    \end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/specialized_plots/model_data_heatmaps/improvement_heatmap_CS-PRNG_PP.png}\\
+(a)
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/specialized_plots/model_data_heatmaps/improvement_heatmap_CS-PRNG_UP.png}\\
+(b)
+\end{minipage}
+\caption{CS-PRNG analysis revealing minimal predictability across both processing states. (a) Post-processed and (b) unprocessed data both show improvement factors near random baseline (0.0×-13.6×), demonstrating cryptographic strength. Enhanced Transformer slightly outperforms others but remains with low predictability.}
+\label{fig:csprng_pp_up}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/specialized_plots/training_time_plots/training_time_lstm.png}\\
+(a)
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/specialized_plots/training_time_plots/training_time_conv1d.png}\\
+(b)
+\end{minipage}
+\caption{Training time analysis for top-performing architectures by category. (a) LSTM demonstrates exceptional discrimination capability, achieving 255.052× improvement on UP PRNG data while maintaining efficiency. (b) Conv1D shows optimal computational efficiency across multiple RNG types and processing states, representing the best efficiency-performance balance.}
+\label{fig:training_analysis}
+\end{figure}
+
+    
+\textbf{Computational Efficiency:}  
+\begin{itemize}
+   \item PP Data: Conv1D leads efficiency across PRNG (2.79 imp/sec) and CS-PRNG (3.25 imp/sec), TCN
+     optimal for QRNG (3.05 imp/sec)
+   \item UP Data: Conv1D dominates QRNG (4.36 imp/sec) and CS-PRNG (4.03 imp/sec), Dilated Conv
+     best for PRNG (3.14 imp/sec)
+\end{itemize}
+  
+\textbf{Consistency Leaders:}
+   \begin{itemize}
+   \item Cross-State Consistency: Transformer maintains low CV across both PP (0.634) and UP (0.574)
+     data
+   \item PP-Optimized: Conv1D, TCN, and LSTM show excellent PP consistency ($CV < 0.5$)
+   \item Ensemble Performance: Hybrid RNG Predictor provides moderate consistency (PP: 0.681, UP:
+     1.854)
+    \end{itemize}
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/specialized_plots/training_time_plots/efficiency_by_model_seq100000.0.png}\\
+(a)
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/specialized_plots/training_time_plots/efficiency_by_model_seq1000000.0.png}\\
+(b)
+\end{minipage}
+\caption{Computational efficiency analysis across sequence scales demonstrating architecture-dependent performance patterns. (a) 100K sequences and (b) 1M sequences show that simple architectures (Conv1D, Dilated Conv, TCN) consistently achieve superior efficiency ratios (improvement factor per training time) compared to complex models, validating the efficiency leadership identified in our analysis, while complex architectures may achieve higher raw discrimination but at significantly increased computational cost.}
+\label{fig:computational_efficiency_scaling}
+\end{figure}
+ \subsection{Model Consistency and Reliability Analysis}
+\textbf{Visual Consistency Analysis:} The consistency scatter plot (Figure~\ref{fig:model_consistency}) reveals the relationship between
+mean performance and coefficient of variation across architectural families. The analysis shows no strong
+correlation between mean performance and consistency, indicating that both high-performing and moderate-
+performing models can achieve good consistency depending on their architectural characteristics. Sequential
+architectures (Conv1D, TCN, LSTM) demonstrate particularly good consistency with low coefficients of
+variation, while some complex architectures (Enhanced Transformer, Memory RNN) show higher variability.
+Mean improvement factors increase substantially with longer sequence lengths (from 0.989× at 1K to 33.642×
+at 1M sequences), but with correspondingly increased variability across experimental conditions.
+   
+\textbf{Cross-Dataset Ranking Stability:} Figure~\ref{fig:rng_performance_separation} demonstrates how model rankings vary across different
+datasets and experimental configurations. The ranking consistency analysis reveals moderate to high vari-
+ability across architectures, with models showing different levels of ranking stability. Simple architectures like
+CNN-LSTM demonstrate excellent consistency (ranking std: 0.509), while more complex models like Conv1D
+show higher variability (ranking std: 1.882). Most models exhibit ranking standard deviations between 0.5-
+1.5, indicating moderate consistency rather than extreme variability. This analysis highlights that while
+no architecture maintains perfect consistency, many models demonstrate reasonable stability across experi-
+mental conditions, making architecture selection viable based on consistency requirements and performance
+targets.
+                                                                                                                                                                                                                                                                                            
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.45\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/individual_dataset_analysis/model_consistency/model_consistency_scatter.pdf}\\
+(a)
+\end{minipage}
+\hfill
+\begin{minipage}{0.45\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/individual_dataset_analysis/model_consistency/model_ranking_consistency.pdf}\\
+(b)
+\end{minipage}
+\caption{Model consistency analysis revealing stability of architectural rankings across experimental conditions. (a) The consistency scatter plot visualizes the relationship between mean performance and coefficient of variation, while (b) ranking consistency shows how architectural performance varies across different experimental configurations.}
+\label{fig:model_consistency}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.45\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/individual_dataset_analysis/rng_discrimination/rng_performance_separation_PP.pdf}
+\\(a)
+\end{minipage}
+\hfill
+\begin{minipage}{0.45\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/individual_dataset_analysis/rng_discrimination/rng_performance_separation_UP.pdf}
+\\(b)
+\end{minipage}
+\caption{RNG type performance separation analysis across processing states. (a) Post-processed (PP) data shows convergence of all RNG types toward random baseline performance, while (b) unprocessed (UP) data demonstrates clear discrimination between generator types based on neural network improvement factors.}
+\label{fig:rng_performance_separation}
+\end{figure}
+%\section{Discussion}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.45\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/individual_dataset_analysis/rng_discrimination/rng_pca_discrimination_PP.pdf}
+\\(a)
+\end{minipage}
+\hfill
+\begin{minipage}{0.45\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/individual_dataset_analysis/rng_discrimination/rng_pca_discrimination_UP.pdf}
+\\(b)
+\end{minipage}
+\caption{Principal Component Analysis of RNG type discrimination capability. (a) PCA analysis of post-processed (PP) data shows limited clustering with overlapping distributions, while (b) unprocessed (UP) data reveals moderate separation with lower explained variance and poor silhouette scores indicating limited discrimination capability.}
+\label{fig:rng_pca_analysis}
+\end{figure}
+
+
+\subsection{RNG Type Discrimination}
+\textbf{Performance Distribution Analysis:} Neural network improvement factors reveal significant differences
+in central tendencies between RNG types, as shown in Figure~\ref{fig:rng_performance_separation}. Post-processed data demonstrates statis-
+tically distinct median performance levels: QRNG sources achieve median improvement factors of 1.105×
+(range: 0.0-5.12×), PRNG generators show median values of 0.924× (range: 0.0-3.84×), and CS-PRNG
+implementations maintain median factors of 1.047× (range: 0.0-3.84×). Unprocessed data exhibits more pro-
+nounced differences with QRNG sources showing median improvement of 1.331× (range: 0.0-3.84×), PRNG
+generators achieving 45.087× (range: 0.0-255.05×), and CS-PRNG maintaining robust predictability resistance at 2.482×
+(range: 0.0-13.64×). While these distributions show statistically significant differences between RNG types,
+the practical discrimination capability remains limited due to substantial overlap in performance ranges.
+   
+\textbf{Multivariate Discrimination Analysis:} Principal component analysis (Figure~\ref{fig:rng_pca_analysis}) provides a comple-
+mentary perspective on RNG type separability in high-dimensional feature space. For post-processed data,
+PCA captures 62.9\% explained variance (PC1: 54.2\%, PC2: 8.7\%) but silhouette analysis yields a score of
+-0.059, indicating poor clustering quality with overlapping distributions across 2 QRNG, 4 CS-PRNG, and 10
+PRNG datasets. Unprocessed data shows moderate explained variance of 54.3\% (PC1: 34.8\%, PC2: 19.5\%)
+but maintains a negative silhouette score of -0.020 across 2 QRNG, 2 CS-PRNG, and 10 PRNG datasets. The
+consistently negative silhouette scores indicate that individual datasets are often closer to neighboring RNG
+type clusters than to their own cluster centers, revealing the challenge in achieving reliable discrimination
+despite statistical differences in performance distributions.
+   
+\textbf{Discrimination Capability Assessment:} The analysis reveals a nuanced picture of RNG type dis-
+crimination capability. While univariate performance distributions show statistically significant differences
+between RNG types (enabling some degree of classification based on median improvement factors), mul-
+tivariate clustering analysis demonstrates that these differences do not translate to robust discrimination
+in high-dimensional feature space. The dramatic performance range variations between processing states
+suggest that neural network-based discrimination primarily captures data processing artifacts rather than
+fundamental randomness characteristics. Post-processing successfully normalizes performance across different
+generator types while maintaining the expected cryptographic predictability hierarchy, indicating that observed
+discrimination patterns reflect implementation and processing differences rather than intrinsic randomness
+quality.
+                        
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/individual_dataset_analysis/dataset_variability/dataset_variability_boxplots_PP.pdf}
+\\(a) 
+\end{minipage}
+\hfill
+\begin{minipage}{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{plots/individual_dataset_analysis/dataset_variability/dataset_variability_boxplots_UP.pdf}
+\\(b)
+\end{minipage}
+\caption{Dataset variability analysis by RNG type and processing state. (a) Post-processed (PP) data shows consistent low variability across all RNG types, clustering near baseline performance. (b) Unprocessed (UP) data reveals dramatic differences: PRNG exhibits highest predictability, QRNG shows moderate vulnerability, and CS-PRNG maintains cryptographic resistance.}
+\label{fig:dataset_variability}
+\end{figure}
+
+
+\section{Discussion}
+This comprehensive investigation establishes neural network-based analysis as a transformative paradigm
+for random number generator predictability assessment. Our evaluation of 1,269 experimental configurations
+across 30 datasets reveals fundamental insights into the vulnerability landscape of modern entropy sources,
+demonstrating that machine learning techniques can detect subtle patterns that traditional statistical tests
+cannot identify.
+
+\subsection{RNG Assessment based on Neural Network predictability}
+\label{sec:comprehensive_assessment}
+
+This comprehensive assessment evaluates the neural network resistance of QRNG, CS-PRNG, and PRNG sequences across 1,269 experimental configurations encompassing multiple architectures (LSTM, BiLSTM, GRU, Conv1D, etc.,), sequence lengths (1K-1M), and crucially, both unprocessed (UP) and post-processed (PP) data states.
+
+\textbf{Post-Processed Performance Convergence:} When examining post-processed data—the form actually deployed in practical systems—all three generator types demonstrate remarkably similar neural network resistance. The comprehensive PP analysis across 662 configurations reveals: QRNG-PP ($1.105 \pm 0.790$, n=120), CS-PRNG-PP ($1.048 \pm 0.571$, n=189), and PRNG-PP ($0.948 \pm 0.545$, n=353). Statistical analysis reveals minimal practical differences with QRNG vs CS-PRNG yielding $p=0.462$ (Cohen's $d=0.083$), indicating no significant difference. The absolute performance difference is merely $0.157 \times$ across the entire PP range, demonstrating that post-processing algorithms effectively normalize the statistical properties that neural networks exploit for prediction.
+
+\textbf{Unprocessed Performance Reveals Fundamental Differences:} Unprocessed data analysis across 607 configurations demonstrates dramatic underlying differences: QRNG-UP ($1.331 \pm 0.633$, n=120), CS-PRNG-UP ($2.481 \pm 3.478$, n=120), and PRNG-UP ($49.317 \pm 89.820$, n=367). These results span a $47.986 \times$ performance range with all pairwise comparisons achieving statistical significance ($p < 0.001$, Cohen's $d > 0.4$). QRNGs demonstrate inherent resistance reflecting quantum mechanical unpredictability, while PRNGs exhibit extreme vulnerability with some configurations reaching $255.052 \times$ improvement factors.
+
+\textbf{Processing Effectiveness Analysis:} The transformation from UP to PP states quantifies conditioning dependency: QRNGs show minimal processing benefit ($1.20 \times$ improvement ratio) with inherent unpredictability and consistent cross-state performance; CS-PRNGs demonstrate moderate processing benefit ($2.37 \times$ improvement ratio) where conditioning reveals full cryptographic potential; PRNGs require extreme processing dependency ($52.03 \times$ improvement ratio) with raw output highly vulnerable to neural network prediction but achieving acceptable performance after substantial conditioning.
+
+\textbf{Sequence Length Dependencies and Deployment Implications:} Performance analysis across sequence lengths reveals that short sequences (1K-10K) show comparable PP performance ($0.729$-$1.323 \times$ range) across all generator types, while long sequences (100K-1M) maintain PP convergence ($0.986$-$1.069 \times$ range) but show dramatic UP divergence with PRNGs reaching extreme vulnerability (up to $157.052 \times$ at 1M sequences). For well-conditioned systems with robust post-processing—which includes computationally inexpensive techniques like Toeplitz hashing or von Neumann extraction—generator choice becomes less critical from a predictability perspective as PP convergence demonstrates equivalent neural network resistance across all generator types.
+
+\textbf{Statistical Methodology and Assessment Conclusions:} Traditional three-way comparisons combining UP+PP data mislead deployment decisions by showing inflated differences: QRNG ($1.218 \pm 0.723$), CS-PRNG ($1.604 \pm 2.316$), and PRNG ($25.602 \pm 68.501$) with $24.384 \times$ span that dramatically overstates practical differences. ANOVA analysis of PP-only data ($F=3.708$, $p=0.025$) confirms statistically detectable but practically minimal differences. This comprehensive evaluation establishes that: (1) post-processing equalizes practical performance across all generator types within narrow margins, (2) unprocessed analysis reveals fundamental theoretical differences between quantum and deterministic mechanisms, (3) processing dependency varies dramatically with QRNGs showing minimal dependency while PRNGs require extreme conditioning, and (4) deployment decisions should focus on post-processed performance since this represents actual system behavior, with generator selection based primarily on implementation constraints (cost, availability, certification requirements). The evidence demonstrates that well-designed conditioning algorithms effectively neutralize the theoretical advantages observed in unprocessed quantum sources, resulting in equivalent neural network resistance across all generator types in practical deployments.
+
+\subsection{Neural Network Architecture Recommendations}
+Based on our systematic multi-objective optimization analysis of 15 architectures across 1,269 experimental configurations, we establish evidence-based recommendations using weighted performance criteria (Improvement Factor: 40\%, Efficiency: 30\%, Training Speed: 20\%, Memory Usage: 10\%). While pure performance ranking favors CNN-LSTM (19.86× mean improvement), LSTM (19.11× mean improvement), and GRU (17.76× mean improvement), practical deployment requires balancing accuracy with computational efficiency and training speed. Table~\ref{tab:architecture_recommendations} presents the comprehensive ranking and use-case specific guidance.
+
+\begin{table}[htbp]
+\centering
+\caption{Neural Network Architecture Recommendations Based on Multi-Objective Analysis}
+\label{tab:architecture_recommendations}
+\small
+\begin{tabular}{clcccc}
+\toprule
+\textbf{Rank} & \textbf{Architecture} & \textbf{Overall Score} & \textbf{Improvement Factor} & \textbf{Efficiency} & \textbf{Training Time (s)} \\
+\midrule
+\multicolumn{6}{l}{\textbf{Tier 1 - Optimal Balance (Recommended for Most Applications)}} \\
+1 & Conv1D & 0.583 & 1.16× & 2.093 & 54.0 \\
+2 & Dilated Conv & 0.522 & 3.84× & 1.519 & 82.5 \\
+3 & TCN & 0.506 & 9.09× & 2.777 & 120.4 \\
+\midrule
+\multicolumn{6}{l}{\textbf{Tier 2 - High Performance (For Maximum Detection)}} \\
+4 & LSTM & 0.482 & 19.11× & 1.256 & 132.5 \\
+5 & ResNet & 0.470 & 14.17× & 1.489 & 134.4 \\
+6 & BiLSTM & 0.455 & 17.65× & 0.960 & 151.5 \\
+7 & GRU & 0.431 & 17.76× & 1.835 & 211.7 \\
+\midrule
+\multicolumn{6}{l}{\textbf{Tier 3 - Specialized Applications}} \\
+8 & CNN-LSTM & 0.416 & 19.86× & 0.794 & 130.3 \\
+9 & Attention RNN & 0.377 & 13.43× & 1.738 & 316.0 \\
+10 & Memory RNN & 0.377 & 17.48× & 0.472 & 204.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Use-Case Specific Recommendations:}
+\begin{itemize}
+\item \textbf{Rapid Assessment (Speed-Critical):} Conv1D offers optimal efficiency (2.093) with fastest training (54s), ideal for real-time applications and large-scale screening. GRU provides alternative with good efficiency (1.835) for balanced speed-performance trade-offs.
+
+\item \textbf{Maximum Detection (Performance-Critical):} CNN-LSTM (19.86×), LSTM (19.11×), and GRU (17.76×) achieve highest improvement factors with peak performance up to 253× for critical predictability assessment.
+
+\item \textbf{Resource-Constrained Environments:} LSTM provides best memory efficiency (2076MB average) while maintaining strong detection capabilities.
+
+\item \textbf{Balanced Trade-off (General Purpose):} Conv1D, Dilated Conv, and TCN form the optimal tier for most applications, providing strong performance across all metrics.
+\end{itemize}
+
+\textbf{Sequence-Length Specific Guidance:} For small datasets (1K samples), TCN performs optimally; medium datasets (10K-100K) favor Conv1D; large datasets (1M+ samples) benefit from Dilated Conv architecture. Detailed computational efficiency analysis and budget optimization strategies are provided in the Supplementary Information.
+
+\textbf{Practical Guidelines:} For routine predictability assessment, Conv1D provides optimal speed and efficiency (2.093 efficiency, 54s training), while GRU offers excellent detection capability (17.76× improvement) with good efficiency (1.835). For comprehensive evaluation requiring maximum detection capability, CNN-LSTM (19.86× improvement) and LSTM (19.11× improvement) provide superior performance despite higher computational requirements. The choice depends on the critical balance between computational resources and detection sensitivity requirements.
+
+\subsection{Methodological Contributions and Framework Validation}
+
+\textbf{Orthogonal Assessment Framework:} Our key methodological contribution demonstrates that neural network analysis and traditional NIST SP 800-22 statistical tests detect fundamentally different aspects of randomness quality. This orthogonality is evidenced by striking performance contradictions: QRNG-UP sequences fail 76.5\% of NIST tests yet achieve excellent neural network resistance (1.33× improvement factor), while PRNG-UP sequences pass 41.2\% of NIST tests but show extreme neural network vulnerability (49.32× improvement factor). This empirical evidence establishes that traditional statistical tests excel at detecting simple distributional deviations, while neural networks identify complex multi-dimensional patterns invisible to classical analysis—creating complementary rather than redundant assessment capabilities.
+
+\textbf{Multi-Architecture Neural Network Framework:} We developed a comprehensive neural network testing framework employing 15 specialized architectures spanning recurrent (LSTM, BiLSTM, GRU), convolutional (Conv1D, Dilated Conv, ResNet), attention-based (Transformer variants), and hybrid models. This multi-architecture approach provides robust predictability assessment by leveraging diverse pattern recognition capabilities, ensuring that generator vulnerabilities are detected across multiple computational paradigms rather than architecture-specific biases.
+
+\textbf{Processing State Separation Methodology:} Our systematic separation of post-processed (PP) and unprocessed (UP) analysis reveals that aggregated statistics obscure critical performance characteristics. This PP/UP framework enables precise quantification of conditioning effectiveness and demonstrates that post-processing successfully equalizes neural network resistance across generator types, with performance converging to minimal differences (0.948-1.105× improvement factors).
+
+\textbf{Implications for Randomness Standards:} The demonstrated orthogonality between NIST statistical tests and neural network analysis suggests that current randomness standards may be insufficient for detecting machine learning-exploitable patterns. Our framework establishes that comprehensive randomness assessment requires both traditional statistical analysis and neural network evaluation to detect the full spectrum of potential vulnerabilities, particularly as machine learning techniques become increasingly sophisticated and accessible.
+
+\section{Conclusions}
+
+This investigation establishes neural network analysis as a valuable complement to traditional statistical testing for random number generator assessment. Through systematic evaluation across 1,269 experimental configurations, we demonstrate that machine learning techniques detect vulnerabilities orthogonal to those identified by NIST SP 800-22 tests, revealing complex patterns invisible to classical statistical analysis. Our comprehensive assessment across quantum, cryptographically secure, and pseudorandom generators using multiple neural network architectures provides evidence-based guidance for practical deployment. The finding that post-processing effectively equalizes neural network resistance across generator types—with performance converging to minimal differences (0.948-1.105× improvement factors)—indicates that generator selection in well-conditioned systems should prioritize implementation constraints rather than theoretical advantages. The methodological contributions include a standardized multi-architecture neural network framework, systematic processing state separation, and demonstration of assessment orthogonality between statistical and machine learning approaches. These findings suggest that randomness evaluation standards should incorporate neural network analysis to ensure comprehensive vulnerability detection in an era of increasing machine learning sophistication.
+
+
+\subsection{Data Availability}
+Data and code will be made available upon reasonable request to enable reproducibility and extension of this work.
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}
